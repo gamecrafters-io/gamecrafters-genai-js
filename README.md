@@ -14,9 +14,9 @@
   <p>
     <a href="#usage">Usage</a>
     &middot;
-    <a href="https://github.com/gamecrafters-io/gamecrafters-js/issues/new?labels=bug">Report a bug</a>
+    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new?labels=bug">Report a bug</a>
     &middot;
-    <a href="https://github.com/gamecrafters-io/gamecrafters-js/issues/new?labels=enhancement">Suggest a feature</a>
+    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new?labels=enhancement">Suggest a feature</a>
   </p>
 </div>
 
@@ -104,8 +104,8 @@ the packed tarball.
 1. Clone the repository, then build and pack the package.
 
    ```sh
-   git clone https://github.com/gamecrafters-io/gamecrafters-js.git
-   cd gamecrafters-js
+   git clone https://github.com/gamecrafters-io/gamecrafters-genai-js.git
+   cd gamecrafters-genai-js
    npm install
    npm run build
    npm pack
@@ -118,7 +118,7 @@ the packed tarball.
    `@anthropic-ai/sdk` for Anthropic, and `@google/genai` for Gemini.
 
    ```sh
-   npm install path/to/gamecrafters-js/gamecrafters-genai-0.0.1.tgz zod openai
+   npm install path/to/gamecrafters-genai-js/gamecrafters-genai-0.0.1.tgz zod openai
    ```
 
 3. Set the API keys of your providers in the environment.
@@ -318,5 +318,5 @@ The project has no license yet.
 [Back to top](#readme-top)
 
 [node-shield]: https://img.shields.io/badge/node-%3E%3D26-brightgreen.svg?style=for-the-badge
-[issues-shield]: https://img.shields.io/github/issues/gamecrafters-io/gamecrafters-js.svg?style=for-the-badge
-[issues-url]: https://github.com/gamecrafters-io/gamecrafters-js/issues
+[issues-shield]: https://img.shields.io/github/issues/gamecrafters-io/gamecrafters-genai-js.svg?style=for-the-badge
+[issues-url]: https://github.com/gamecrafters-io/gamecrafters-genai-js/issues

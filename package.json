@@ -14,13 +14,13 @@
     "deepseek",
     "typescript"
   ],
-  "homepage": "https://github.com/gamecrafters-io/gamecrafters-js#readme",
+  "homepage": "https://github.com/gamecrafters-io/gamecrafters-genai-js#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gamecrafters-io/gamecrafters-js.git"
+    "url": "git+https://github.com/gamecrafters-io/gamecrafters-genai-js.git"
   },
   "bugs": {
-    "url": "https://github.com/gamecrafters-io/gamecrafters-js/issues"
+    "url": "https://github.com/gamecrafters-io/gamecrafters-genai-js/issues"
   },
   "type": "module",
   "files": [
