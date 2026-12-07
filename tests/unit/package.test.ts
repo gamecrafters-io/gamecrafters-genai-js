@@ -1,4 +1,8 @@
-import {expect, it, vi} from 'vitest';
+import {expect, expectTypeOf, it, vi} from 'vitest';
+import type * as client from '../../src/client.js';
+import type * as chat from '../../src/framework/chat.js';
+import type * as genai from '../../src/index.js';
+import type * as provider from '../../src/provider.js';
 
 // Stands in for an install without the optional provider SDKs: loading any of
 // them fails the import.
@@ -14,4 +18,55 @@ vi.mock('@google/genai', () => {
 
 it('imports without loading any provider SDK', async () => {
   await expect(import('../../src/index.js')).resolves.toBeDefined();
+});
+
+it('exports the public classes', async () => {
+  const index = await import('../../src/index.js');
+  const clientModule = await import('../../src/client.js');
+  const providerModule = await import('../../src/provider.js');
+
+  expect(Object.keys(index).sort()).toEqual([
+    'Client',
+    'LLMError',
+    'Provider',
+    'ProviderFactory',
+  ]);
+  expect(index.Client).toBe(clientModule.Client);
+  expect(index.LLMError).toBe(providerModule.LLMError);
+  expect(index.Provider).toBe(providerModule.Provider);
+  expect(index.ProviderFactory).toBe(providerModule.ProviderFactory);
+});
+
+it('exports the public types', () => {
+  expectTypeOf<genai.Chat>().toEqualTypeOf<client.Chat>();
+  expectTypeOf<genai.Completions>().toEqualTypeOf<client.Completions>();
+  expectTypeOf<genai.ProviderConfigs>().toEqualTypeOf<client.ProviderConfigs>();
+  expectTypeOf<genai.LLMErrorOptions>().toEqualTypeOf<provider.LLMErrorOptions>();
+  expectTypeOf<genai.ProviderClass>().toEqualTypeOf<provider.ProviderClass>();
+  expectTypeOf<genai.ProviderConfig>().toEqualTypeOf<provider.ProviderConfig>();
+  expectTypeOf<genai.ProviderLoader>().toEqualTypeOf<provider.ProviderLoader>();
+  expectTypeOf<genai.ChatCompletion>().toEqualTypeOf<chat.ChatCompletion>();
+  expectTypeOf<genai.ChatCompletionChunk>().toEqualTypeOf<chat.ChatCompletionChunk>();
+  expectTypeOf<genai.ChatCompletionMessage>().toEqualTypeOf<chat.ChatCompletionMessage>();
+  expectTypeOf<genai.ChatCompletionMessageToolCall>().toEqualTypeOf<chat.ChatCompletionMessageToolCall>();
+  expectTypeOf<genai.ChatCompletionRequest>().toEqualTypeOf<chat.ChatCompletionRequest>();
+  expectTypeOf<genai.ChatCompletionTool>().toEqualTypeOf<chat.ChatCompletionTool>();
+  expectTypeOf<genai.Choice>().toEqualTypeOf<chat.Choice>();
+  expectTypeOf<genai.ChoiceDelta>().toEqualTypeOf<chat.ChoiceDelta>();
+  expectTypeOf<genai.ChoiceDeltaFunction>().toEqualTypeOf<chat.ChoiceDeltaFunction>();
+  expectTypeOf<genai.ChoiceDeltaToolCall>().toEqualTypeOf<chat.ChoiceDeltaToolCall>();
+  expectTypeOf<genai.CompletionTokensDetails>().toEqualTypeOf<chat.CompletionTokensDetails>();
+  expectTypeOf<genai.CompletionUsage>().toEqualTypeOf<chat.CompletionUsage>();
+  expectTypeOf<genai.ContentPart>().toEqualTypeOf<chat.ContentPart>();
+  expectTypeOf<genai.FunctionCall>().toEqualTypeOf<chat.FunctionCall>();
+  expectTypeOf<genai.FunctionDefinition>().toEqualTypeOf<chat.FunctionDefinition>();
+  expectTypeOf<genai.ImageUrlContentPart>().toEqualTypeOf<chat.ImageUrlContentPart>();
+  expectTypeOf<genai.Message>().toEqualTypeOf<chat.Message>();
+  expectTypeOf<genai.PromptTokensDetails>().toEqualTypeOf<chat.PromptTokensDetails>();
+  expectTypeOf<genai.ProviderRequestParams>().toEqualTypeOf<chat.ProviderRequestParams>();
+  expectTypeOf<genai.RequestOptions>().toEqualTypeOf<chat.RequestOptions>();
+  expectTypeOf<genai.Role>().toEqualTypeOf<chat.Role>();
+  expectTypeOf<genai.StreamChoice>().toEqualTypeOf<chat.StreamChoice>();
+  expectTypeOf<genai.TextContentPart>().toEqualTypeOf<chat.TextContentPart>();
+  expectTypeOf<genai.ToolChoice>().toEqualTypeOf<chat.ToolChoice>();
 });

@@ -155,11 +155,7 @@ export class ProviderFactory {
       ProviderFactory.registeredProviders.get(providerKey) ??
       BUILT_IN_PROVIDERS.get(providerKey);
     if (loader === undefined) {
-      const supportedProviders = ProviderFactory.getSupportedProviders();
-      throw new TypeError(
-        `Unsupported provider "${providerKey}"; the supported providers ` +
-          `are: ${supportedProviders.join(', ')}.`,
-      );
+      throw unsupportedProviderError(providerKey);
     }
     let providerClass: ProviderClass;
     try {
@@ -178,6 +174,18 @@ export class ProviderFactory {
     }
     return new providerClass(config);
   }
+}
+
+/**
+ * Returns the error for a provider key that `ProviderFactory` cannot create a
+ * provider for, listing the keys it can.
+ */
+export function unsupportedProviderError(providerKey: string): TypeError {
+  const supportedProviders = ProviderFactory.getSupportedProviders();
+  return new TypeError(
+    `Unsupported provider "${providerKey}"; the supported providers are: ` +
+      `${supportedProviders.join(', ')}.`,
+  );
 }
 
 /**
