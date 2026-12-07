@@ -168,7 +168,7 @@ describe('Client', () => {
 
   it('rejects an unsupported provider', async () => {
     await expect(contentOf(new Client(), 'nope:m')).rejects.toThrow(
-      /^Unsupported provider "nope"; the supported providers are: .*fake, other/,
+      /^Unsupported provider "nope"; the supported providers are: .*fake, .*other/,
     );
     expect(createProvider).not.toHaveBeenCalled();
   });

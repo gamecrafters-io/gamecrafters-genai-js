@@ -9,5 +9,12 @@
 import type {ProviderLoader} from '../provider.js';
 
 /** The loaders of the built-in providers, by provider key. */
-export const BUILT_IN_PROVIDERS: ReadonlyMap<string, ProviderLoader> =
-  new Map();
+export const BUILT_IN_PROVIDERS: ReadonlyMap<string, ProviderLoader> = new Map<
+  string,
+  ProviderLoader
+>([
+  ['anthropic', async () => (await import('./anthropic.js')).AnthropicProvider],
+  ['deepseek', async () => (await import('./deepseek.js')).DeepSeekProvider],
+  ['gemini', async () => (await import('./gemini.js')).GeminiProvider],
+  ['openai', async () => (await import('./openai.js')).OpenAIProvider],
+]);
