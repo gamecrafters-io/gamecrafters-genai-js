@@ -15,10 +15,12 @@ export default defineConfig(
       },
     },
     rules: {
-      // Destructuring a property out to leave it behind is deliberate.
+      // Destructuring a property out to leave it behind is deliberate, and a
+      // leading underscore marks a parameter that a signature requires but a
+      // body does not use.
       '@typescript-eslint/no-unused-vars': [
         'error',
-        {ignoreRestSiblings: true},
+        {ignoreRestSiblings: true, argsIgnorePattern: '^_'},
       ],
     },
   },
