@@ -7,10 +7,14 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
+import * as z from 'zod';
 import {Client, type Completions} from '../../src/client.js';
 import type {
   ChatCompletion,
   ChatCompletionChunk,
+  ChatCompletionMessage,
+  ChatCompletionMessageToolCall,
+  ChatCompletionTool,
   Message,
   ProviderRequestParams,
   RequestOptions,
@@ -21,6 +25,7 @@ import {
   type ProviderClass,
   type ProviderLoader,
 } from '../../src/provider.js';
+import {Tool, tool} from '../../src/utilities/tools.js';
 
 interface Call {
   method: 'create' | 'stream';
@@ -33,19 +38,29 @@ interface Call {
 /** The fake providers created in the current test, oldest first. */
 const instances: FakeProvider[] = [];
 
-/** Records its calls and answers with the content it was configured with. */
+/**
+ * Records its calls and answers with its replies, one per request, and then
+ * with the content it was configured with.
+ */
 class FakeProvider extends Provider {
   readonly calls: Call[] = [];
   readonly content: string;
   readonly reasoningContent: string | undefined;
+  readonly replies: ChatCompletionMessage[];
 
   constructor({
     content = 'Hello!',
     reasoningContent,
-  }: {content?: string; reasoningContent?: string} = {}) {
+    replies = [],
+  }: {
+    content?: string;
+    reasoningContent?: string;
+    replies?: readonly ChatCompletionMessage[];
+  } = {}) {
     super();
     this.content = content;
     this.reasoningContent = reasoningContent;
+    this.replies = [...replies];
     instances.push(this);
   }
 
@@ -56,6 +71,11 @@ class FakeProvider extends Provider {
     options?: RequestOptions,
   ): Promise<ChatCompletion> {
     this.calls.push({method: 'create', model, messages, params, options});
+    const message: ChatCompletionMessage = this.replies.shift() ?? {
+      role: 'assistant',
+      content: this.content,
+      reasoning_content: this.reasoningContent,
+    };
     return Promise.resolve({
       id: 'fake',
       object: 'chat.completion',
@@ -64,12 +84,8 @@ class FakeProvider extends Provider {
       choices: [
         {
           index: 0,
-          message: {
-            role: 'assistant',
-            content: this.content,
-            reasoning_content: this.reasoningContent,
-          },
-          finish_reason: 'stop',
+          message,
+          finish_reason: message.tool_calls?.length ? 'tool_calls' : 'stop',
         },
       ],
     });
@@ -110,6 +126,32 @@ function slowly(providerClass: ProviderClass): ProviderLoader {
 async function contentOf(client: Client, model = 'fake:m'): Promise<unknown> {
   const response = await client.chat.completions.create({model, messages: []});
   return response.choices[0]?.message.content;
+}
+
+const add = tool(({a, b}) => a + b, {
+  name: 'add',
+  parameters: z.object({a: z.number(), b: z.number()}),
+});
+const multiply = tool(({a, b}) => a * b, {
+  name: 'multiply',
+  parameters: z.object({a: z.number(), b: z.number()}),
+});
+/** A tool that Gemini runs itself, which the canonical types do not know. */
+const GOOGLE_SEARCH = {googleSearch: {}} as unknown as ChatCompletionTool;
+
+function toolCall(
+  id: string,
+  name: string,
+  args: string,
+): ChatCompletionMessageToolCall {
+  return {id, type: 'function', function: {name, arguments: args}};
+}
+
+/** Returns an assistant message that only calls tools. */
+function callsTools(
+  ...toolCalls: ChatCompletionMessageToolCall[]
+): ChatCompletionMessage {
+  return {role: 'assistant', content: null, tool_calls: toolCalls};
 }
 
 let createProvider: MockInstance<typeof ProviderFactory.createProvider>;
@@ -364,4 +406,244 @@ describe('Completions', () => {
       expect(response.choices[0]?.message.reasoning_content).toBeUndefined();
     },
   );
+
+  it('sends only the definitions of tools without max_turns', async () => {
+    const replies = [callsTools(toolCall('call_1', 'add', '{"a": 1, "b": 1}'))];
+    const client = new Client({fake: {replies}});
+
+    const response = await client.chat.completions.create({
+      model: 'fake:m',
+      messages: [],
+      tools: [add, GOOGLE_SEARCH],
+    });
+
+    expect(instances[0]?.calls).toEqual([
+      {
+        method: 'create',
+        model: 'm',
+        messages: [],
+        params: {tools: [add.toJSON(), GOOGLE_SEARCH]},
+        options: undefined,
+      },
+    ]);
+    expect(instances[0]?.calls[0]?.params?.tools?.[0]).not.toBeInstanceOf(Tool);
+    expect(response.choices[0]?.message).toBe(replies[0]);
+    expect(response.intermediate_responses).toBeUndefined();
+    expect(response.choices[0]?.intermediate_messages).toBeUndefined();
+  });
+
+  it('sends the tool definitions with stream', async () => {
+    const stream = await new Client().chat.completions.create({
+      model: 'fake:m',
+      messages: [],
+      stream: true,
+      tools: [add],
+    });
+    await Array.fromAsync(stream);
+
+    expect(instances[0]?.calls[0]?.params).toEqual({tools: [add.toJSON()]});
+  });
+
+  it('runs the tool calls until the answer with max_turns', async () => {
+    const replies = [
+      callsTools(
+        toolCall('call_1', 'add', '{"a": 2, "b": 3}'),
+        toolCall('call_2', 'multiply', '{"a": 2, "b": 5}'),
+      ),
+    ];
+    const client = new Client({fake: {content: '5 and 10.', replies}});
+    const messages: Message[] = [
+      {role: 'user', content: 'What are 2 + 3 and 2 * 5?'},
+    ];
+
+    const response = await client.chat.completions.create({
+      model: 'fake:m',
+      messages,
+      tools: [add, multiply],
+      max_turns: 3,
+      temperature: 0,
+    });
+
+    const toolMessages: Message[] = [
+      {role: 'tool', tool_call_id: 'call_1', name: 'add', content: '5'},
+      {role: 'tool', tool_call_id: 'call_2', name: 'multiply', content: '10'},
+    ];
+    const [first, second] = instances[0]?.calls ?? [];
+    expect(instances[0]?.calls).toHaveLength(2);
+    expect(first?.messages).toEqual(messages);
+    expect(second?.messages).toEqual([
+      ...messages,
+      replies[0],
+      ...toolMessages,
+    ]);
+    expect(first?.params).toEqual({
+      temperature: 0,
+      tools: [add.toJSON(), multiply.toJSON()],
+    });
+    expect(second?.params).toEqual(first?.params);
+    expect(response.choices[0]?.message.content).toBe('5 and 10.');
+    expect(response.choices[0]?.intermediate_messages).toEqual([
+      replies[0],
+      ...toolMessages,
+      response.choices[0]?.message,
+    ]);
+    expect(
+      response.intermediate_responses?.map(
+        (earlier) => earlier.choices[0]?.message,
+      ),
+    ).toEqual([replies[0]]);
+    expect(messages).toEqual([
+      {role: 'user', content: 'What are 2 + 3 and 2 * 5?'},
+    ]);
+  });
+
+  it.each([1, 2, 3])(
+    'stops the tool loop after max_turns %i requests',
+    async (maxTurns) => {
+      const reply = callsTools(toolCall('call_1', 'add', '{"a": 1, "b": 1}'));
+      const client = new Client({
+        fake: {replies: Array.from({length: 5}, () => reply)},
+      });
+
+      const response = await client.chat.completions.create({
+        model: 'fake:m',
+        messages: [],
+        tools: [add],
+        max_turns: maxTurns,
+      });
+
+      expect(instances[0]?.calls).toHaveLength(maxTurns);
+      expect(response.choices[0]?.finish_reason).toBe('tool_calls');
+      expect(response.intermediate_responses).toHaveLength(maxTurns - 1);
+      expect(
+        response.choices[0]?.intermediate_messages?.map(
+          (message) => message.role,
+        ),
+      ).toEqual(
+        [
+          ...Array.from({length: maxTurns - 1}, () => ['assistant', 'tool']),
+          ['assistant'],
+        ].flat(),
+      );
+    },
+  );
+
+  it("runs the tool loop with a provider's own tools", async () => {
+    const response = await new Client().chat.completions.create({
+      model: 'fake:m',
+      messages: [],
+      tools: [add, GOOGLE_SEARCH],
+      max_turns: 2,
+    });
+
+    expect(instances[0]?.calls[0]?.params).toEqual({
+      tools: [add.toJSON(), GOOGLE_SEARCH],
+    });
+    expect(response.intermediate_responses).toEqual([]);
+    expect(response.choices[0]?.intermediate_messages).toEqual([
+      response.choices[0]?.message,
+    ]);
+  });
+
+  it('rejects a call that the tool loop cannot run', async () => {
+    const client = new Client({
+      fake: {replies: [callsTools(toolCall('call_1', 'subtract', '{}'))]},
+    });
+
+    await expect(
+      client.chat.completions.create({
+        model: 'fake:m',
+        messages: [],
+        tools: [add],
+        max_turns: 2,
+      }),
+    ).rejects.toThrow(
+      new TypeError(
+        'Cannot run tool "subtract": no function of these tools has that name.',
+      ),
+    );
+    expect(instances[0]?.calls).toHaveLength(1);
+  });
+
+  it('ignores max_turns without tools', async () => {
+    const response = await new Client().chat.completions.create({
+      model: 'fake:m',
+      messages: [],
+      max_turns: 3,
+    });
+
+    expect(instances[0]?.calls[0]?.params).toEqual({});
+    expect(response.intermediate_responses).toBeUndefined();
+  });
+
+  it('rejects stream with max_turns', async () => {
+    await expect(
+      new Client().chat.completions.create({
+        model: 'fake:m',
+        messages: [],
+        stream: true,
+        tools: [add],
+        max_turns: 2,
+      }),
+    ).rejects.toThrow(
+      new TypeError(
+        'stream: true cannot be combined with max_turns: run the tool loop ' +
+          'without streaming, or stream and run the tool calls yourself.',
+      ),
+    );
+    expect(createProvider).not.toHaveBeenCalled();
+  });
+
+  it.each([0, -1, 1.5])(
+    'rejects max_turns %s, which is not a positive integer',
+    async (maxTurns) => {
+      await expect(
+        new Client().chat.completions.create({
+          model: 'fake:m',
+          messages: [],
+          tools: [add],
+          max_turns: maxTurns,
+        }),
+      ).rejects.toThrow(
+        new RangeError(
+          `max_turns must be a positive integer, got ${maxTurns}.`,
+        ),
+      );
+      expect(createProvider).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a definition without a function in the tool loop', async () => {
+    const getTime: ChatCompletionTool = {
+      type: 'function',
+      function: {name: 'get_time'},
+    };
+
+    await expect(
+      new Client().chat.completions.create({
+        model: 'fake:m',
+        messages: [],
+        tools: [add, getTime],
+        max_turns: 2,
+      }),
+    ).rejects.toThrow(
+      new TypeError(
+        'The tool loop cannot run tool "get_time", a definition without a ' +
+          'function: make it with tool(), or leave out max_turns and run the ' +
+          'tool calls yourself.',
+      ),
+    );
+    expect(createProvider).not.toHaveBeenCalled();
+  });
+
+  it('rejects tools it cannot send before creating the provider', async () => {
+    await expect(
+      new Client().chat.completions.create({
+        model: 'fake:m',
+        messages: [],
+        tools: [add, add],
+      }),
+    ).rejects.toThrow(new TypeError('More than one tool is named "add".'));
+    expect(createProvider).not.toHaveBeenCalled();
+  });
 });

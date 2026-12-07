@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, it} from 'vitest';
-import {Client} from '../../src/index.js';
+import * as z from 'zod';
+import {Client, tool} from '../../src/index.js';
 import type {ChatCompletionTool, Message} from '../../src/index.js';
 
 // A provider's live tests run only when one of its API key variables is set.
@@ -119,6 +120,33 @@ describe.each(PROVIDERS)(
 
       const answer = final.choices[0]?.message.content?.toLowerCase() ?? '';
       expect(answer).toMatch(/21|sunny/);
+    });
+
+    it('runs the tool loop', async () => {
+      const getWeather = tool(
+        ({city}) => ({city, forecast: 'sunny', celsius: 21}),
+        {
+          name: 'get_weather',
+          description: 'Returns the current weather in a city.',
+          parameters: z.object({city: z.string()}),
+        },
+      );
+
+      const response = await new Client().chat.completions.create({
+        model,
+        messages: [
+          {
+            role: 'user',
+            content: 'Use the tool: what is the weather in Paris?',
+          },
+        ],
+        tools: [getWeather],
+        max_turns: 3,
+      });
+
+      const answer = response.choices[0]?.message.content?.toLowerCase() ?? '';
+      expect(answer).toMatch(/21|sunny/);
+      expect(response.intermediate_responses?.length).toBeGreaterThan(0);
     });
   },
 );

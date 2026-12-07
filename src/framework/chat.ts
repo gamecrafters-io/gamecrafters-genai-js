@@ -318,7 +318,8 @@ export interface ChatCompletionRequest extends ProviderRequestParams {
   stream?: boolean | null;
   /**
    * The most requests to make in the automatic tool loop, which runs the
-   * model's tool calls until it answers.
+   * model's tool calls until it answers. The loop needs a `Tool`, made with
+   * `tool`, for every function tool, and does not run without `tools`.
    */
   max_turns?: number | null;
 }

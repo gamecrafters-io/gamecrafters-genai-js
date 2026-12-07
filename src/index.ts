@@ -19,6 +19,23 @@
  *
  * Each provider's SDK is an optional peer dependency, such as `openai`, and
  * is imported only when a client first uses that provider.
+ *
+ * `tool` makes a `Tool` of a function and a Zod schema of its arguments. Given
+ * `Tool`s and a `max_turns`, a request runs the model's tool calls until the
+ * model answers:
+ *
+ * ```ts
+ * const getWeather = tool(({city}) => ({city, forecast: 'sunny'}), {
+ *   name: 'get_weather',
+ *   parameters: z.object({city: z.string()}),
+ * });
+ * const response = await client.chat.completions.create({
+ *   model: 'openai:gpt-5-mini',
+ *   messages: [{role: 'user', content: 'Is it warm in Paris?'}],
+ *   tools: [getWeather],
+ *   max_turns: 3,
+ * });
+ * ```
  */
 
 export {Client} from './client.js';
@@ -56,3 +73,5 @@ export type {
   ProviderConfig,
   ProviderLoader,
 } from './provider.js';
+export {Tool, Tools, tool} from './utilities/index.js';
+export type {ToolOptions} from './utilities/index.js';

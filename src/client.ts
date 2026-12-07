@@ -13,16 +13,23 @@
  * });
  * console.log(response.choices[0]?.message.content);
  * ```
+ *
+ * Given `Tool`s, made with `tool`, as `tools` and a `max_turns`, a request
+ * runs the tool calls that the model makes until it answers.
  */
 
 import type {
   ChatCompletion,
   ChatCompletionChunk,
   ChatCompletionRequest,
+  ChatCompletionTool,
+  Message,
+  ProviderRequestParams,
   RequestOptions,
 } from './framework/chat.js';
 import {ProviderFactory, unsupportedProviderError} from './provider.js';
 import type {Provider, ProviderConfig} from './provider.js';
+import {Tool, Tools} from './utilities/tools.js';
 
 const THINK_START_TAG = '<think>';
 const THINK_END_TAG = '</think>';
@@ -146,9 +153,12 @@ export class Completions {
   constructor(private readonly resolveModel: ModelResolver) {}
 
   /**
-   * Streams a chat completion. The promise rejects if the provider cannot be
-   * created or cannot stream; the stream throws the provider's errors while
-   * it runs.
+   * Streams a chat completion. Only the definitions of the `tools` go to the
+   * model, and the caller runs the tool calls.
+   *
+   * The promise rejects with a `TypeError` if the request has `max_turns` or
+   * invalid tools, and rejects if the provider cannot be created or cannot
+   * stream; the stream throws the provider's errors while it runs.
    *
    * @param request The request, with `stream: true`.
    * @param options Options for this request, such as an abort signal, which
@@ -163,13 +173,27 @@ export class Completions {
   /**
    * Creates a chat completion.
    *
+   * With both `tools` and `max_turns`, it runs the automatic tool loop: while
+   * the model calls tools, it runs the calls with `Tools.executeTools` and
+   * sends the results back, making at most `max_turns` requests. The final
+   * response keeps the earlier responses in its `intermediate_responses`,
+   * and its first choice keeps the messages that the loop added to the
+   * conversation in its `intermediate_messages`. When the last request still
+   * calls tools, its response comes back with the calls not run. Without
+   * `max_turns`, only the definitions of the tools go to the model, and the
+   * caller runs the calls.
+   *
    * A response whose content starts with a `<think>...</think>` block, as
    * some reasoning models write it, gets that block's text as its
    * `reasoning_content` and the rest as its content.
    *
    * The promise rejects with a `TypeError` if `request.model` is not a model
-   * of a supported provider, and with an `LLMError` if the provider's SDK is
-   * not installed or the provider fails to create the completion.
+   * of a supported provider, if the tools are invalid, if `max_turns` comes
+   * with a function tool that is a definition without a function, or if the
+   * tool loop gets a call that it cannot run; with a `RangeError` if
+   * `max_turns` is not a positive integer; and with an `LLMError` if the
+   * provider's SDK is not installed or the provider fails to create the
+   * completion. The error of a tool function that fails passes through.
    *
    * @param request The request, whose `model` is `<provider>:<model>`.
    * @param options Options for this request, such as an abort signal.
@@ -194,12 +218,33 @@ export class Completions {
     options?: RequestOptions,
   ): Promise<ChatCompletion | AsyncIterable<ChatCompletionChunk>> {
     // The provider gets the other parameters; max_turns is the client's own.
-    const {model, messages, stream, max_turns, ...params} = request;
+    const {model, messages, stream, max_turns: maxTurns, ...params} = request;
+    checkMaxTurns(maxTurns, stream);
+    let tools: Tools | undefined;
+    if (params.tools != null) {
+      tools = new Tools(params.tools);
+      if (maxTurns != null) {
+        checkToolFunctions(params.tools);
+      }
+      // The provider gets plain definitions, without the Tools' functions.
+      params.tools = tools.definitions();
+    }
     const [provider, modelName] = await this.resolveModel(model);
     if (stream) {
       return provider.chatCompletionsCreateStream(
         modelName,
         messages,
+        params,
+        options,
+      );
+    }
+    if (tools !== undefined && maxTurns != null) {
+      return this.runToolLoop(
+        provider,
+        modelName,
+        messages,
+        tools,
+        maxTurns,
         params,
         options,
       );
@@ -211,6 +256,102 @@ export class Completions {
       options,
     );
     return extractThinkingContent(response);
+  }
+
+  /**
+   * Runs the automatic tool loop: while the model calls tools, runs the calls
+   * and sends their results back, making at most `maxTurns` requests.
+   *
+   * @param provider The provider of the model.
+   * @param model The provider's name for the model.
+   * @param messages The conversation before the loop, which the loop does not
+   *     modify.
+   * @param tools The tools whose calls to run.
+   * @param maxTurns The most requests to make.
+   * @param params The other request parameters, including the tool
+   *     definitions.
+   * @param options Options for each request.
+   * @return The final response, as `create` describes it.
+   */
+  private async runToolLoop(
+    provider: Provider,
+    model: string,
+    messages: readonly Message[],
+    tools: Tools,
+    maxTurns: number,
+    params: ProviderRequestParams,
+    options: RequestOptions | undefined,
+  ): Promise<ChatCompletion> {
+    const earlierResponses: ChatCompletion[] = [];
+    const addedMessages: Message[] = [];
+    let conversation = messages;
+    for (let turn = 1; ; turn++) {
+      const response = extractThinkingContent(
+        await provider.chatCompletionsCreate(
+          model,
+          conversation,
+          params,
+          options,
+        ),
+      );
+      const choice = response.choices[0];
+      if (choice !== undefined) {
+        addedMessages.push(choice.message);
+      }
+      if (!choice?.message.tool_calls?.length || turn >= maxTurns) {
+        response.intermediate_responses = earlierResponses;
+        if (choice !== undefined) {
+          choice.intermediate_messages = addedMessages;
+        }
+        return response;
+      }
+      earlierResponses.push(response);
+      const toolMessages = await tools.executeTools(choice.message.tool_calls);
+      addedMessages.push(...toolMessages);
+      // Each request gets an array of its own, which later turns leave as is.
+      conversation = [...conversation, choice.message, ...toolMessages];
+    }
+  }
+}
+
+/**
+ * Throws unless `maxTurns` is unset or can run a tool loop: a `TypeError` if
+ * the request streams, and a `RangeError` if `maxTurns` is not a positive
+ * integer.
+ */
+function checkMaxTurns(
+  maxTurns: number | null | undefined,
+  stream: boolean | null | undefined,
+): void {
+  if (maxTurns == null) {
+    return;
+  }
+  if (stream) {
+    throw new TypeError(
+      'stream: true cannot be combined with max_turns: run the tool loop ' +
+        'without streaming, or stream and run the tool calls yourself.',
+    );
+  }
+  if (!Number.isInteger(maxTurns) || maxTurns < 1) {
+    throw new RangeError(
+      `max_turns must be a positive integer, got ${maxTurns}.`,
+    );
+  }
+}
+
+/**
+ * Throws a `TypeError` if a function tool is a definition without a
+ * function, whose calls the tool loop could not run.
+ */
+function checkToolFunctions(tools: readonly ChatCompletionTool[]): void {
+  for (const tool of tools) {
+    if (tool.type === 'function' && !(tool instanceof Tool)) {
+      throw new TypeError(
+        `The tool loop cannot run tool "${tool.function.name}", a definition ` +
+          'without a function: make it with tool(), or leave out max_turns ' +
+          'and run the tool calls yourself.',
+      );
+    }
   }
 }
 
