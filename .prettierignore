@@ -1,0 +1,7 @@
+node_modules/
+build/
+coverage/
+package-lock.json
+.claude/
+# A local planning document that stays out of the repository
+ROADMAP.md
