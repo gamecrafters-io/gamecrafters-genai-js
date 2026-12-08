@@ -1,60 +1,38 @@
-<a id="readme-top"></a>
+# @gamecrafters/genai
 
-<div align="center">
-  <h1>@gamecrafters/genai</h1>
-
-  <p>
-    One client for chat completions from OpenAI, DeepSeek, Anthropic, and
-    Gemini, in the OpenAI format, with functions as tools.
-  </p>
+One client for chat completions from OpenAI, DeepSeek, Anthropic, and Gemini,
+in the OpenAI format, with functions as tools.
 
 [![npm][npm-shield]][npm-url]
 [![Node.js][node-shield]][npm-url]
 [![Issues][issues-shield]][issues-url]
 [![License][license-shield]][npm-url]
 
-  <p>
-    <a href="#usage">Usage</a>
-    &middot;
-    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new">Report a bug</a>
-    &middot;
-    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new">Suggest a feature</a>
-  </p>
-</div>
+[Usage](#usage) · [Report a bug][new-issue] · [Suggest a feature][new-issue]
 
-<details>
-  <summary>Table of Contents</summary>
-  <ol>
-    <li>
-      <a href="#about-the-project">About The Project</a>
-      <ul>
-        <li><a href="#built-with">Built With</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#getting-started">Getting Started</a>
-      <ul>
-        <li><a href="#prerequisites">Prerequisites</a></li>
-        <li><a href="#installation">Installation</a></li>
-      </ul>
-    </li>
-    <li>
-      <a href="#usage">Usage</a>
-      <ul>
-        <li><a href="#providers">Providers</a></li>
-        <li><a href="#streaming">Streaming</a></li>
-        <li><a href="#tools">Tools</a></li>
-        <li><a href="#custom-providers">Custom Providers</a></li>
-      </ul>
-    </li>
-    <li><a href="#roadmap">Roadmap</a></li>
-    <li><a href="#contributing">Contributing</a></li>
-    <li><a href="#contact">Contact</a></li>
-    <li><a href="#license">License</a></li>
-  </ol>
-</details>
+1.  [About the project](#about-the-project)
+    - [Built with](#built-with)
+2.  [Getting started](#getting-started)
+    - [Prerequisites](#prerequisites)
+    - [Installation](#installation)
+3.  [Usage](#usage)
+    - [Providers](#providers)
+    - [Streaming](#streaming)
+    - [Tools](#tools)
+    - [Custom providers](#custom-providers)
+4.  [Roadmap](#roadmap)
+5.  [Contributing](#contributing)
+6.  [Contact](#contact)
+7.  [License](#license)
 
-## About The Project
+[npm-shield]: https://img.shields.io/npm/v/@gamecrafters/genai.svg?style=for-the-badge
+[npm-url]: https://www.npmjs.com/package/@gamecrafters/genai
+[node-shield]: https://img.shields.io/node/v/@gamecrafters/genai.svg?style=for-the-badge
+[issues-shield]: https://img.shields.io/github/issues/gamecrafters-io/gamecrafters-genai-js.svg?style=for-the-badge
+[license-shield]: https://img.shields.io/npm/l/@gamecrafters/genai.svg?style=for-the-badge
+[new-issue]: https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new
+
+## About the project
 
 `@gamecrafters/genai` sends chat completion requests to several LLM providers
 through one client. You write each request in OpenAI's chat completions format
@@ -79,7 +57,7 @@ Key features:
   `reasoning_content`.
 - Providers of your own, registered by key.
 
-### Built With
+### Built with
 
 - [TypeScript](https://www.typescriptlang.org/)
 - [Zod](https://zod.dev/)
@@ -88,9 +66,7 @@ Key features:
 - [Google Gen AI SDK](https://github.com/googleapis/js-genai)
 - [tsdown](https://tsdown.dev/)
 
-[Back to top](#readme-top)
-
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
@@ -100,24 +76,22 @@ Key features:
 
 ### Installation
 
-1. Install the package, Zod to describe tool arguments, and the SDK of each
-   provider you use: `openai` for OpenAI and DeepSeek, `@anthropic-ai/sdk` for
-   Anthropic, and `@google/genai` for Gemini.
+1.  Install the package, Zod to describe tool arguments, and the SDK of each
+    provider you use: `openai` for OpenAI and DeepSeek, `@anthropic-ai/sdk` for
+    Anthropic, and `@google/genai` for Gemini.
 
-   ```sh
-   npm install @gamecrafters/genai zod openai
-   ```
+    ```sh
+    npm install @gamecrafters/genai zod openai
+    ```
 
-2. Set the API keys of your providers in the environment.
+2.  Set the API keys of your providers in the environment.
 
-   ```dotenv
-   OPENAI_API_KEY=your_openai_api_key
-   DEEPSEEK_API_KEY=your_deepseek_api_key
-   ANTHROPIC_API_KEY=your_anthropic_api_key
-   GEMINI_API_KEY=your_gemini_api_key
-   ```
-
-[Back to top](#readme-top)
+    ```dotenv
+    OPENAI_API_KEY=your_openai_api_key
+    DEEPSEEK_API_KEY=your_deepseek_api_key
+    ANTHROPIC_API_KEY=your_anthropic_api_key
+    GEMINI_API_KEY=your_gemini_api_key
+    ```
 
 ## Usage
 
@@ -245,7 +219,7 @@ function's result as JSON. Send `messages` again for the model's answer. A
 request's `tools` can also hold tool definitions in the OpenAI format, but only
 without `max_turns`, and you run their calls yourself.
 
-### Custom Providers
+### Custom providers
 
 `ProviderFactory.registerProvider` adds a provider of your own, or replaces a
 built-in one. Its loader runs only when a request first names the provider:
@@ -261,50 +235,35 @@ ProviderFactory.registerProvider('local', async () => {
 
 `LocalProvider` extends `Provider` and implements `chatCompletionsCreate`, and
 `chatCompletionsCreateStream` if it can stream. Requests then name its models
-as `local:<model>`.
-
-[Back to top](#readme-top)
+as `local/<model>`.
 
 ## Roadmap
 
 Track planned work and known problems in the [issue tracker][issues-url].
 
-[Back to top](#readme-top)
-
 ## Contributing
 
 Use issues to discuss bugs and proposals. To submit a code change:
 
-1. Fork the repository.
-2. Create a branch: `git checkout -b feature/feature-name`.
-3. Make your changes, then run the checks from the repository root:
-   `npm install`, `npm run build`, `npm run typecheck`, `npm run lint`,
-   `npm test`, and `npm run prettier`.
-4. Commit your changes: `git commit -m "feat: Describe the change"`.
-5. Push your branch: `git push origin feature/feature-name`.
-6. Open a pull request describing the change and how you verified it.
+1.  Fork the repository.
+2.  Create a branch: `git checkout -b feature/feature-name`.
+3.  Make your changes, then run the checks from the repository root:
+    `npm install`, `npm run build`, `npm run typecheck`, `npm run lint`,
+    `npm test`, and `npm run prettier`.
+4.  Commit your changes: `git commit -m "feat: Describe the change"`.
+5.  Push your branch: `git push origin feature/feature-name`.
+6.  Open a pull request describing the change and how you verified it.
 
 The live tests in `tests/integration` run only for the providers whose API keys
 are set. `GENAI_TEST_<PROVIDER>_MODEL`, such as `GENAI_TEST_OPENAI_MODEL`,
 overrides the model they use, and `npm run test:unit` leaves them out.
 
-[Back to top](#readme-top)
-
 ## Contact
 
 GameCrafters: [support@gamecrafters.io](mailto:support@gamecrafters.io)
-
-[Back to top](#readme-top)
 
 ## License
 
 This project is licensed under the MIT License.
 
-[Back to top](#readme-top)
-
-[npm-shield]: https://img.shields.io/npm/v/@gamecrafters/genai.svg?style=for-the-badge
-[npm-url]: https://www.npmjs.com/package/@gamecrafters/genai
-[node-shield]: https://img.shields.io/node/v/@gamecrafters/genai.svg?style=for-the-badge
-[issues-shield]: https://img.shields.io/github/issues/gamecrafters-io/gamecrafters-genai-js.svg?style=for-the-badge
 [issues-url]: https://github.com/gamecrafters-io/gamecrafters-genai-js/issues
-[license-shield]: https://img.shields.io/npm/l/@gamecrafters/genai.svg?style=for-the-badge
