@@ -25,7 +25,7 @@ import {
   type ProviderClass,
   type ProviderLoader,
 } from '../../src/provider.js';
-import {Tool, tool} from '../../src/utilities/tools.js';
+import {Tool, tool} from '../../src/utilities/tooling.js';
 
 interface Call {
   method: 'create' | 'stream';

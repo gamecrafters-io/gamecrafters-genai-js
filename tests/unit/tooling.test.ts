@@ -4,7 +4,7 @@ import type {
   ChatCompletionMessageToolCall,
   ChatCompletionTool,
 } from '../../src/framework/chat.js';
-import {Tool, Tools, tool} from '../../src/utilities/tools.js';
+import {Tool, Tools, tool} from '../../src/utilities/tooling.js';
 
 const getWeather = tool(({city, days}) => ({city, days, forecast: 'sunny'}), {
   name: 'get_weather',

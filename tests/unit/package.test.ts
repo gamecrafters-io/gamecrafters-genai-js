@@ -4,7 +4,7 @@ import type * as errors from '../../src/errors.js';
 import type * as chat from '../../src/framework/chat.js';
 import type * as genai from '../../src/index.js';
 import type * as provider from '../../src/provider.js';
-import type * as tools from '../../src/utilities/tools.js';
+import type * as tooling from '../../src/utilities/tooling.js';
 
 // Stands in for an install without the optional provider SDKs: loading any of
 // them fails the import.
@@ -27,7 +27,7 @@ it('exports the public classes and functions', async () => {
   const clientModule = await import('../../src/client.js');
   const errorsModule = await import('../../src/errors.js');
   const providerModule = await import('../../src/provider.js');
-  const toolsModule = await import('../../src/utilities/tools.js');
+  const toolingModule = await import('../../src/utilities/tooling.js');
 
   expect(Object.keys(index).sort()).toEqual([
     'Client',
@@ -42,9 +42,9 @@ it('exports the public classes and functions', async () => {
   expect(index.GenAIError).toBe(errorsModule.GenAIError);
   expect(index.Provider).toBe(providerModule.Provider);
   expect(index.ProviderFactory).toBe(providerModule.ProviderFactory);
-  expect(index.Tool).toBe(toolsModule.Tool);
-  expect(index.Tools).toBe(toolsModule.Tools);
-  expect(index.tool).toBe(toolsModule.tool);
+  expect(index.Tool).toBe(toolingModule.Tool);
+  expect(index.Tools).toBe(toolingModule.Tools);
+  expect(index.tool).toBe(toolingModule.tool);
 });
 
 it('exports the public types', () => {
@@ -79,5 +79,5 @@ it('exports the public types', () => {
   expectTypeOf<genai.StreamChoice>().toEqualTypeOf<chat.StreamChoice>();
   expectTypeOf<genai.TextContentPart>().toEqualTypeOf<chat.TextContentPart>();
   expectTypeOf<genai.ToolChoice>().toEqualTypeOf<chat.ToolChoice>();
-  expectTypeOf<genai.ToolOptions>().toEqualTypeOf<tools.ToolOptions>();
+  expectTypeOf<genai.ToolOptions>().toEqualTypeOf<tooling.ToolOptions>();
 });

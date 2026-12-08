@@ -3,4 +3,4 @@
  * model can call.
  */
 
-export * from './tools.js';
+export * from './tooling.js';

@@ -29,7 +29,7 @@ import type {
 } from './framework/chat.js';
 import {ProviderFactory, unsupportedProviderError} from './provider.js';
 import type {Provider, ProviderConfig} from './provider.js';
-import {Tool, Tools} from './utilities/tools.js';
+import {Tool, Tools} from './utilities/tooling.js';
 
 const THINK_START_TAG = '<think>';
 const THINK_END_TAG = '</think>';
