@@ -1,5 +1,5 @@
 import {AnthropicError, type Anthropic} from '@anthropic-ai/sdk';
-import {describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import type {
   ChatCompletionTool,
   ContentPart,
@@ -157,6 +157,10 @@ class FakeStream<T> implements AsyncIterable<T> {
 function newProvider(): AnthropicProvider {
   return new AnthropicProvider({apiKey: 'test-key'});
 }
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('AnthropicMessageConverter', () => {
   const converter = new AnthropicMessageConverter();
@@ -595,11 +599,21 @@ describe('AnthropicProvider', () => {
   });
 
   it('passes the base URL to the SDK client', () => {
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'https://ignored.example.com');
+
     const {client} = new AnthropicProvider({
       apiKey: 'test-key',
-      baseURL: 'https://gateway.example.com/anthropic',
+      baseURL: 'https://gateway.example.com',
     });
 
-    expect(client.baseURL).toBe('https://gateway.example.com/anthropic');
+    expect(client.baseURL).toBe('https://gateway.example.com');
+  });
+
+  it('reads the base URL from ANTHROPIC_BASE_URL', () => {
+    vi.stubEnv('ANTHROPIC_BASE_URL', 'https://gateway.example.com');
+
+    const {client} = new AnthropicProvider({apiKey: 'test-key'});
+
+    expect(client.baseURL).toBe('https://gateway.example.com');
   });
 });

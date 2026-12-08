@@ -27,7 +27,8 @@
  * });
  * ```
  *
- * Without an `apiKey`, the SDK reads `GOOGLE_API_KEY` from the environment.
+ * Without a `baseURL` or an `apiKey`, the provider reads them from the
+ * `GOOGLE_BASE_URL` and `GOOGLE_API_KEY` environment variables.
  * `max_tokens` becomes `maxOutputTokens` and `stop` becomes `stopSequences`;
  * other parameters pass through as fields of
  * `GenerateContentConfig`, with snake_case names, as in the OpenAI format,
@@ -142,7 +143,8 @@ export interface GoogleProviderConfig extends GoogleGenAIOptions {
   /**
    * The base URL of the API, such as a proxy's, in place of
    * `https://generativelanguage.googleapis.com`. It becomes the `baseUrl` of
-   * `httpOptions`, over any base URL there.
+   * `httpOptions`, over any base URL there. Without it, the `baseUrl` of
+   * `httpOptions` or else the `GOOGLE_BASE_URL` environment variable applies.
    */
   baseURL?: string | null;
 }
@@ -376,11 +378,12 @@ export class GoogleProvider extends Provider {
   constructor(config: GoogleProviderConfig = {}) {
     super();
     const {baseURL, ...clientOptions} = config;
-    if (baseURL != null) {
-      clientOptions.httpOptions = {
-        ...clientOptions.httpOptions,
-        baseUrl: baseURL,
-      };
+    let baseUrl = baseURL;
+    if (baseUrl == null && !clientOptions.httpOptions?.baseUrl) {
+      baseUrl = process.env.GOOGLE_BASE_URL || undefined;
+    }
+    if (baseUrl != null) {
+      clientOptions.httpOptions = {...clientOptions.httpOptions, baseUrl};
     }
     try {
       this.client = new GoogleGenAI(clientOptions);

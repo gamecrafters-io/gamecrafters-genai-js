@@ -22,7 +22,8 @@
  * });
  * ```
  *
- * Without an `apiKey`, the SDK reads `ANTHROPIC_API_KEY` from the environment.
+ * Without a `baseURL` or an `apiKey`, the SDK reads them from the
+ * `ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY` environment variables.
  * The API requires `max_tokens`, so requests without it get a default of
  * 4096. Other parameters pass through, so Anthropic's own parameters, such as
  * `thinking`, work too.

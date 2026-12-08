@@ -14,17 +14,18 @@
  * });
  * ```
  *
- * Without an `apiKey`, the provider reads `DEEPSEEK_API_KEY` from the
- * environment. Parameters that OpenAI does not define, such as `thinking`,
- * pass through to DeepSeek as they are.
+ * Without a `baseURL` or an `apiKey`, the provider reads them from the
+ * `DEEPSEEK_BASE_URL` and `DEEPSEEK_API_KEY` environment variables. Parameters
+ * that OpenAI does not define, such as `thinking`, pass through to DeepSeek as
+ * they are.
  */
 
 import {OpenAICompliantMessageConverter} from '../framework/converter.js';
 import {LLMError} from '../provider.js';
 import {OpenAIProvider, type OpenAIProviderConfig} from './openai.js';
 
-const BASE_URL = 'https://api.deepseek.com';
-const API_KEY_VARIABLE = 'DEEPSEEK_API_KEY';
+const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
+const DEEPSEEK_API_KEY = '';
 
 /** Chat completions through the DeepSeek API. */
 export class DeepSeekProvider extends OpenAIProvider {
@@ -37,19 +38,26 @@ export class DeepSeekProvider extends OpenAIProvider {
    * neither `apiKey` nor `DEEPSEEK_API_KEY` is set.
    *
    * @param config Options of the SDK client, such as `baseURL`, which
-   *     defaults to the DeepSeek API, `apiKey`, and `timeout`.
+   *     defaults to the `DEEPSEEK_BASE_URL` environment variable or else the
+   *     DeepSeek API, `apiKey`, and `timeout`.
    */
   constructor(config: OpenAIProviderConfig = {}) {
-    const apiKey = config.apiKey ?? process.env[API_KEY_VARIABLE];
+    const apiKey =
+      config.apiKey ?? (process.env.DEEPSEEK_API_KEY || DEEPSEEK_API_KEY);
     // Without a key, the SDK would send OPENAI_API_KEY to DeepSeek.
     if (!apiKey) {
       throw new LLMError(
         'No DeepSeek API key: set apiKey in the provider config or the ' +
-          `${API_KEY_VARIABLE} environment variable.`,
+          'DEEPSEEK_API_KEY environment variable.',
         {provider: 'deepseek'},
       );
     }
-    super({...config, apiKey, baseURL: config.baseURL ?? BASE_URL});
+    super({
+      ...config,
+      apiKey,
+      baseURL:
+        config.baseURL ?? (process.env.DEEPSEEK_BASE_URL || DEEPSEEK_BASE_URL),
+    });
   }
 
   protected override get providerName(): string {

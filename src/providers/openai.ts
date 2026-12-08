@@ -12,8 +12,8 @@
  * });
  * ```
  *
- * Without an `apiKey`, the provider reads `OPENAI_API_KEY` from the
- * environment.
+ * Without a `baseURL` or an `apiKey`, the provider reads them from the
+ * `OPENAI_BASE_URL` and `OPENAI_API_KEY` environment variables.
  */
 
 import {OpenAI, OpenAIError, type ClientOptions} from 'openai';

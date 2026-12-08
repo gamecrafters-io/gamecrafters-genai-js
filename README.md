@@ -118,12 +118,13 @@ A second argument takes options for the request: an abort `signal`, a
 ### Providers
 
 The client creates each provider on the first request that names it. By
-default, a provider reads its API key from the environment:
+default, a provider reads its base URL, if one is set, and its API key from
+the environment:
 
-- `openai`: `OPENAI_API_KEY`
-- `deepseek`: `DEEPSEEK_API_KEY`
-- `anthropic`: `ANTHROPIC_API_KEY`
-- `google`: `GOOGLE_API_KEY`
+- `openai`: `OPENAI_BASE_URL` and `OPENAI_API_KEY`
+- `deepseek`: `DEEPSEEK_BASE_URL` and `DEEPSEEK_API_KEY`
+- `anthropic`: `ANTHROPIC_BASE_URL` and `ANTHROPIC_API_KEY`
+- `google`: `GOOGLE_BASE_URL` and `GOOGLE_API_KEY`
 
 To pass the keys yourself, or other options of a provider's constructor, give
 the client a configuration for each provider:
@@ -141,17 +142,15 @@ that serves the provider's API, set its `baseURL`:
 ```typescript
 const client = new Client({
   openai: {baseURL: 'https://gateway.example.com/v1', apiKey: openaiApiKey},
-  anthropic: {
-    baseURL: 'https://gateway.example.com/anthropic',
-    apiKey: anthropicApiKey,
-  },
+  anthropic: {baseURL: 'https://gateway.example.com', apiKey: anthropicApiKey},
 });
 ```
 
 A base URL replaces the provider's default one, so it takes the same form:
 `https://api.openai.com/v1` for OpenAI, `https://api.deepseek.com` for
 DeepSeek, `https://api.anthropic.com` for Anthropic, and
-`https://generativelanguage.googleapis.com` for Google.
+`https://generativelanguage.googleapis.com` for Google. A `baseURL` in the
+configuration takes precedence over the environment variable.
 
 `client.configure` takes the same object later; a provider that was already
 created is created again, with the new configuration, by its next request. A

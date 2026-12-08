@@ -230,10 +230,20 @@ describe('OpenAIProvider', () => {
   });
 
   it('passes the base URL to the SDK client', () => {
+    vi.stubEnv('OPENAI_BASE_URL', 'https://ignored.example.com/v1');
+
     const {client} = new OpenAIProvider({
       apiKey: 'test-key',
       baseURL: 'https://gateway.example.com/v1',
     });
+
+    expect(client.baseURL).toBe('https://gateway.example.com/v1');
+  });
+
+  it('reads the base URL from OPENAI_BASE_URL', () => {
+    vi.stubEnv('OPENAI_BASE_URL', 'https://gateway.example.com/v1');
+
+    const {client} = new OpenAIProvider({apiKey: 'test-key'});
 
     expect(client.baseURL).toBe('https://gateway.example.com/v1');
   });

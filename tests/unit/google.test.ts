@@ -5,7 +5,7 @@ import {
   FunctionCallingConfigMode,
   GenerateContentResponse,
 } from '@google/genai';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi, type Mock} from 'vitest';
 import type {
   ChatCompletionTool,
   ContentPart,
@@ -194,6 +194,22 @@ function stubGoogleEnv(): void {
   ]) {
     vi.stubEnv(name, undefined);
   }
+}
+
+/** Returns a `fetch` that answers every request with the text "Hi!". */
+function fakeGoogleFetch(): Mock<typeof fetch> {
+  return vi.fn<typeof fetch>(() =>
+    Promise.resolve(
+      Response.json({
+        candidates: [
+          {
+            content: {role: 'model', parts: [{text: 'Hi!'}]},
+            finishReason: 'STOP',
+          },
+        ],
+      }),
+    ),
+  );
 }
 
 afterEach(() => {
@@ -941,18 +957,8 @@ describe('GoogleProvider', () => {
   });
 
   it('sends requests to the base URL', async () => {
-    const fakeFetch = vi.fn<typeof fetch>(() =>
-      Promise.resolve(
-        Response.json({
-          candidates: [
-            {
-              content: {role: 'model', parts: [{text: 'Hi!'}]},
-              finishReason: 'STOP',
-            },
-          ],
-        }),
-      ),
-    );
+    vi.stubEnv('GOOGLE_BASE_URL', 'https://ignored.example.com');
+    const fakeFetch = fakeGoogleFetch();
     const httpOptions = {
       baseUrl: 'https://ignored.example.com',
       apiVersion: 'v1beta',
@@ -961,7 +967,7 @@ describe('GoogleProvider', () => {
     };
     const provider = new GoogleProvider({
       apiKey: 'test-key',
-      baseURL: 'https://gateway.example.com/google',
+      baseURL: 'https://gateway.example.com',
       httpOptions,
     });
 
@@ -972,11 +978,70 @@ describe('GoogleProvider', () => {
     expect(completion.choices[0]?.message.content).toBe('Hi!');
     const [url, init] = fakeFetch.mock.calls[0] ?? [];
     expect(url).toBe(
-      'https://gateway.example.com/google/v1beta/models/' +
+      'https://gateway.example.com/v1beta/models/' +
         'gemini-test:generateContent',
     );
     expect(new Headers(init?.headers).get('x-gateway-key')).toBe('gateway-key');
     // The caller's options keep their own base URL.
     expect(httpOptions.baseUrl).toBe('https://ignored.example.com');
+  });
+
+  it('reads the base URL from GOOGLE_BASE_URL', async () => {
+    vi.stubEnv('GOOGLE_BASE_URL', 'https://gateway.example.com');
+    const fakeFetch = fakeGoogleFetch();
+    const provider = new GoogleProvider({
+      apiKey: 'test-key',
+      httpOptions: {apiVersion: 'v1beta', fetch: fakeFetch},
+    });
+
+    await provider.chatCompletionsCreate('gemini-test', [
+      {role: 'user', content: 'Hi'},
+    ]);
+
+    expect(fakeFetch.mock.calls[0]?.[0]).toBe(
+      'https://gateway.example.com/v1beta/models/' +
+        'gemini-test:generateContent',
+    );
+  });
+
+  it('takes the base URL of the HTTP options over GOOGLE_BASE_URL', async () => {
+    vi.stubEnv('GOOGLE_BASE_URL', 'https://ignored.example.com');
+    const fakeFetch = fakeGoogleFetch();
+    const provider = new GoogleProvider({
+      apiKey: 'test-key',
+      httpOptions: {
+        baseUrl: 'https://gateway.example.com',
+        apiVersion: 'v1beta',
+        fetch: fakeFetch,
+      },
+    });
+
+    await provider.chatCompletionsCreate('gemini-test', [
+      {role: 'user', content: 'Hi'},
+    ]);
+
+    expect(fakeFetch.mock.calls[0]?.[0]).toBe(
+      'https://gateway.example.com/v1beta/models/' +
+        'gemini-test:generateContent',
+    );
+  });
+
+  it('ignores an empty GOOGLE_BASE_URL', async () => {
+    vi.stubEnv('GOOGLE_BASE_URL', '');
+    vi.stubEnv('GOOGLE_GEMINI_BASE_URL', undefined);
+    const fakeFetch = fakeGoogleFetch();
+    const provider = new GoogleProvider({
+      apiKey: 'test-key',
+      httpOptions: {apiVersion: 'v1beta', fetch: fakeFetch},
+    });
+
+    await provider.chatCompletionsCreate('gemini-test', [
+      {role: 'user', content: 'Hi'},
+    ]);
+
+    expect(fakeFetch.mock.calls[0]?.[0]).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/models/' +
+        'gemini-test:generateContent',
+    );
   });
 });

@@ -27,7 +27,9 @@ afterEach(() => {
 
 describe('DeepSeekProvider', () => {
   it('uses the DeepSeek API and key', () => {
+    vi.stubEnv('DEEPSEEK_BASE_URL', undefined);
     vi.stubEnv('DEEPSEEK_API_KEY', 'deepseek-key');
+    vi.stubEnv('OPENAI_BASE_URL', 'https://openai.example.com/v1');
 
     const {client} = new DeepSeekProvider();
 
@@ -35,7 +37,16 @@ describe('DeepSeekProvider', () => {
     expect(client.apiKey).toBe('deepseek-key');
   });
 
+  it('reads the base URL from DEEPSEEK_BASE_URL', () => {
+    vi.stubEnv('DEEPSEEK_BASE_URL', 'https://gateway.example.com');
+
+    const {client} = new DeepSeekProvider({apiKey: 'test-key'});
+
+    expect(client.baseURL).toBe('https://gateway.example.com');
+  });
+
   it('takes the configuration over the environment', () => {
+    vi.stubEnv('DEEPSEEK_BASE_URL', 'https://ignored.example.com');
     vi.stubEnv('DEEPSEEK_API_KEY', 'deepseek-key');
 
     const {client} = new DeepSeekProvider({
