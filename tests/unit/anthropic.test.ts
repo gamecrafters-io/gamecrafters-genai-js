@@ -593,4 +593,13 @@ describe('AnthropicProvider', () => {
       cause: failure,
     });
   });
+
+  it('passes the base URL to the SDK client', () => {
+    const {client} = new AnthropicProvider({
+      apiKey: 'test-key',
+      baseURL: 'https://gateway.example.com/anthropic',
+    });
+
+    expect(client.baseURL).toBe('https://gateway.example.com/anthropic');
+  });
 });

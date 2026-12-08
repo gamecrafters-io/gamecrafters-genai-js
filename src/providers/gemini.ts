@@ -135,9 +135,16 @@ const IMAGE_MEDIA_TYPES: ReadonlyMap<string, string> = new Map([
 
 /**
  * The configuration of a Gemini provider: the options of the SDK client, such
- * as `apiKey` and `httpOptions`.
+ * as `apiKey` and `httpOptions`, and a `baseURL`.
  */
-export type GeminiProviderConfig = GoogleGenAIOptions;
+export interface GeminiProviderConfig extends GoogleGenAIOptions {
+  /**
+   * The base URL of the API, such as a proxy's, in place of
+   * `https://generativelanguage.googleapis.com`. It becomes the `baseUrl` of
+   * `httpOptions`, over any base URL there.
+   */
+  baseURL?: string | null;
+}
 
 /** The system instruction and the contents of a Gemini request. */
 export interface GeminiRequestContents {
@@ -367,8 +374,15 @@ export class GeminiProvider extends Provider {
    */
   constructor(config: GeminiProviderConfig = {}) {
     super();
+    const {baseURL, ...clientOptions} = config;
+    if (baseURL != null) {
+      clientOptions.httpOptions = {
+        ...clientOptions.httpOptions,
+        baseUrl: baseURL,
+      };
+    }
     try {
-      this.client = new GoogleGenAI(config);
+      this.client = new GoogleGenAI(clientOptions);
     } catch (error) {
       throw new LLMError(
         `Could not create the Gemini client: ${errorMessage(error)}`,

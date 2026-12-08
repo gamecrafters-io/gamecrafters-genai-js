@@ -939,4 +939,44 @@ describe('GeminiProvider', () => {
       cause: expect.any(Error) as Error,
     });
   });
+
+  it('sends requests to the base URL', async () => {
+    const fakeFetch = vi.fn<typeof fetch>(() =>
+      Promise.resolve(
+        Response.json({
+          candidates: [
+            {
+              content: {role: 'model', parts: [{text: 'Hi!'}]},
+              finishReason: 'STOP',
+            },
+          ],
+        }),
+      ),
+    );
+    const httpOptions = {
+      baseUrl: 'https://ignored.example.com',
+      apiVersion: 'v1beta',
+      headers: {'x-gateway-key': 'gateway-key'},
+      fetch: fakeFetch,
+    };
+    const provider = new GeminiProvider({
+      apiKey: 'test-key',
+      baseURL: 'https://gateway.example.com/gemini',
+      httpOptions,
+    });
+
+    const completion = await provider.chatCompletionsCreate('gemini-test', [
+      {role: 'user', content: 'Hi'},
+    ]);
+
+    expect(completion.choices[0]?.message.content).toBe('Hi!');
+    const [url, init] = fakeFetch.mock.calls[0] ?? [];
+    expect(url).toBe(
+      'https://gateway.example.com/gemini/v1beta/models/' +
+        'gemini-test:generateContent',
+    );
+    expect(new Headers(init?.headers).get('x-gateway-key')).toBe('gateway-key');
+    // The caller's options keep their own base URL.
+    expect(httpOptions.baseUrl).toBe('https://ignored.example.com');
+  });
 });

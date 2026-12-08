@@ -44,7 +44,8 @@ export class LLMError extends Error {
 /**
  * The configuration of a provider: the options that its constructor takes,
  * which each provider defines. Built-in providers take an `apiKey`, which
- * defaults to an environment variable.
+ * defaults to an environment variable, and a `baseURL`, the server to send
+ * requests to in place of the provider's API.
  */
 export type ProviderConfig = Record<string, unknown>;
 

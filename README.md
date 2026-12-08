@@ -135,6 +135,24 @@ const client = new Client({
 });
 ```
 
+To send a provider's requests to another server, such as a proxy or a gateway
+that serves the provider's API, set its `baseURL`:
+
+```typescript
+const client = new Client({
+  openai: {apiKey: openaiApiKey, baseURL: 'https://gateway.example.com/v1'},
+  anthropic: {
+    apiKey: anthropicApiKey,
+    baseURL: 'https://gateway.example.com/anthropic',
+  },
+});
+```
+
+A base URL replaces the provider's default one, so it takes the same form:
+`https://api.openai.com/v1` for OpenAI, `https://api.deepseek.com` for
+DeepSeek, `https://api.anthropic.com` for Anthropic, and
+`https://generativelanguage.googleapis.com` for Gemini.
+
 `client.configure` takes the same object later; a provider that was already
 created is created again, with the new configuration, by its next request. A
 request rejects with an `LLMError` when the provider's SDK is not installed,

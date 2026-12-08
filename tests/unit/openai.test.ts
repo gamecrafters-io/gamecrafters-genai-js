@@ -228,4 +228,13 @@ describe('OpenAIProvider', () => {
       /^Could not create the OpenAI client: /,
     );
   });
+
+  it('passes the base URL to the SDK client', () => {
+    const {client} = new OpenAIProvider({
+      apiKey: 'test-key',
+      baseURL: 'https://gateway.example.com/v1',
+    });
+
+    expect(client.baseURL).toBe('https://gateway.example.com/v1');
+  });
 });
