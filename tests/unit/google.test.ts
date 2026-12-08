@@ -14,9 +14,9 @@ import type {
 } from '../../src/framework/chat.js';
 import {LLMError} from '../../src/provider.js';
 import {
-  GeminiMessageConverter,
-  GeminiProvider,
-} from '../../src/providers/gemini.js';
+  GoogleMessageConverter,
+  GoogleProvider,
+} from '../../src/providers/google.js';
 
 /** Returns a Gemini response with the given fields. */
 function geminiResponse(
@@ -180,8 +180,8 @@ class FakeStream<T> implements AsyncIterable<T> {
   }
 }
 
-function newProvider(): GeminiProvider {
-  return new GeminiProvider({apiKey: 'test-key'});
+function newProvider(): GoogleProvider {
+  return new GoogleProvider({apiKey: 'test-key'});
 }
 
 /** Removes the environment variables that the SDK takes its settings from. */
@@ -201,8 +201,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('GeminiMessageConverter', () => {
-  const converter = new GeminiMessageConverter();
+describe('GoogleMessageConverter', () => {
+  const converter = new GoogleMessageConverter();
 
   it('builds the system instruction and the contents', () => {
     const messages: Message[] = [
@@ -366,12 +366,12 @@ describe('GeminiMessageConverter', () => {
     [
       {type: 'image_url', image_url: {url: 'https://example.com/cat'}},
       'Cannot tell the media type of the image URL ' +
-        '"https://example.com/cat" for Gemini: use a base64 data URL or a ' +
+        '"https://example.com/cat" for Google: use a base64 data URL or a ' +
         'URL with an image file extension.',
     ],
     [
       {type: 'input_audio', input_audio: {data: '', format: 'wav'}},
-      'Unsupported content part type for Gemini: "input_audio".',
+      'Unsupported content part type for Google: "input_audio".',
     ],
   ])('rejects the content part %j', (part, message) => {
     const content = [part as unknown as ContentPart];
@@ -696,7 +696,7 @@ describe('GeminiMessageConverter', () => {
   });
 });
 
-describe('GeminiProvider', () => {
+describe('GoogleProvider', () => {
   it('sends the converted request', async () => {
     const provider = newProvider();
     const generateContent = vi
@@ -760,8 +760,8 @@ describe('GeminiProvider', () => {
 
     expect(error).toBeInstanceOf(LLMError);
     expect(error).toMatchObject({
-      message: 'The Gemini request failed: Quota exceeded.',
-      provider: 'gemini',
+      message: 'The Google request failed: Quota exceeded.',
+      provider: 'google',
       cause: failure,
     });
   });
@@ -778,8 +778,8 @@ describe('GeminiProvider', () => {
         {role: 'user', content: 'Hi'},
       ]),
     ).rejects.toMatchObject({
-      message: 'The Gemini request failed: fetch failed',
-      provider: 'gemini',
+      message: 'The Google request failed: fetch failed',
+      provider: 'google',
       cause: failure,
     });
   });
@@ -859,8 +859,8 @@ describe('GeminiProvider', () => {
     ]);
     expect(error).toBeInstanceOf(LLMError);
     expect(error).toMatchObject({
-      message: 'The Gemini request failed: Internal error.',
-      provider: 'gemini',
+      message: 'The Google request failed: Internal error.',
+      provider: 'google',
       cause: failure,
     });
   });
@@ -879,8 +879,8 @@ describe('GeminiProvider', () => {
         ]),
       ),
     ).rejects.toMatchObject({
-      message: 'The Gemini request failed: Not found.',
-      provider: 'gemini',
+      message: 'The Google request failed: Not found.',
+      provider: 'google',
       cause: failure,
     });
   });
@@ -891,7 +891,7 @@ describe('GeminiProvider', () => {
       stubGoogleEnv();
       vi.stubEnv(name, 'env-key');
 
-      expect(new GeminiProvider().client.vertexai).toBe(false);
+      expect(new GoogleProvider().client.vertexai).toBe(false);
     },
   );
 
@@ -900,11 +900,11 @@ describe('GeminiProvider', () => {
     // The SDK warns about the missing key before the provider throws.
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-    expect(() => new GeminiProvider()).toThrow(
+    expect(() => new GoogleProvider()).toThrow(
       new LLMError(
-        'No Gemini API key: set apiKey in the provider config or the ' +
-          'GEMINI_API_KEY or GOOGLE_API_KEY environment variable.',
-        {provider: 'gemini'},
+        'No Google API key: set apiKey in the provider config or the ' +
+          'GOOGLE_API_KEY environment variable.',
+        {provider: 'google'},
       ),
     );
   });
@@ -912,7 +912,7 @@ describe('GeminiProvider', () => {
   it('takes no API key for Vertex AI', () => {
     stubGoogleEnv();
 
-    const {client} = new GeminiProvider({
+    const {client} = new GoogleProvider({
       enterprise: true,
       project: 'test-project',
       location: 'us-central1',
@@ -924,7 +924,7 @@ describe('GeminiProvider', () => {
   it('wraps the errors of the SDK client', () => {
     const error: unknown = (() => {
       try {
-        return new GeminiProvider({enterprise: true, vertexai: false});
+        return new GoogleProvider({enterprise: true, vertexai: false});
       } catch (error) {
         return error;
       }
@@ -933,9 +933,9 @@ describe('GeminiProvider', () => {
     expect(error).toBeInstanceOf(LLMError);
     expect(error).toMatchObject({
       message: expect.stringMatching(
-        /^Could not create the Gemini client: /,
+        /^Could not create the Google client: /,
       ) as string,
-      provider: 'gemini',
+      provider: 'google',
       cause: expect.any(Error) as Error,
     });
   });
@@ -959,9 +959,9 @@ describe('GeminiProvider', () => {
       headers: {'x-gateway-key': 'gateway-key'},
       fetch: fakeFetch,
     };
-    const provider = new GeminiProvider({
+    const provider = new GoogleProvider({
       apiKey: 'test-key',
-      baseURL: 'https://gateway.example.com/gemini',
+      baseURL: 'https://gateway.example.com/google',
       httpOptions,
     });
 
@@ -972,7 +972,7 @@ describe('GeminiProvider', () => {
     expect(completion.choices[0]?.message.content).toBe('Hi!');
     const [url, init] = fakeFetch.mock.calls[0] ?? [];
     expect(url).toBe(
-      'https://gateway.example.com/gemini/v1beta/models/' +
+      'https://gateway.example.com/google/v1beta/models/' +
         'gemini-test:generateContent',
     );
     expect(new Headers(init?.headers).get('x-gateway-key')).toBe('gateway-key');

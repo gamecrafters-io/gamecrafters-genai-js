@@ -15,6 +15,6 @@ export const BUILT_IN_PROVIDERS: ReadonlyMap<string, ProviderLoader> = new Map<
 >([
   ['anthropic', async () => (await import('./anthropic.js')).AnthropicProvider],
   ['deepseek', async () => (await import('./deepseek.js')).DeepSeekProvider],
-  ['gemini', async () => (await import('./gemini.js')).GeminiProvider],
+  ['google', async () => (await import('./google.js')).GoogleProvider],
   ['openai', async () => (await import('./openai.js')).OpenAIProvider],
 ]);

@@ -3,7 +3,7 @@ import type {ChatCompletion, Message} from '../../src/framework/chat.js';
 import {LLMError, Provider, ProviderFactory} from '../../src/provider.js';
 import {AnthropicProvider} from '../../src/providers/anthropic.js';
 import {DeepSeekProvider} from '../../src/providers/deepseek.js';
-import {GeminiProvider} from '../../src/providers/gemini.js';
+import {GoogleProvider} from '../../src/providers/google.js';
 import {OpenAIProvider} from '../../src/providers/openai.js';
 
 /** Answers every request with its greeting and the number of messages. */
@@ -98,14 +98,14 @@ describe('Provider', () => {
 describe('ProviderFactory', () => {
   it('registers the built-in providers', () => {
     expect(ProviderFactory.getSupportedProviders()).toEqual(
-      expect.arrayContaining(['anthropic', 'deepseek', 'gemini', 'openai']),
+      expect.arrayContaining(['anthropic', 'deepseek', 'google', 'openai']),
     );
   });
 
   it.each([
     ['anthropic', AnthropicProvider],
     ['deepseek', DeepSeekProvider],
-    ['gemini', GeminiProvider],
+    ['google', GoogleProvider],
     ['openai', OpenAIProvider],
   ] as const)(
     'creates the built-in %s provider',

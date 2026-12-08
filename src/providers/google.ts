@@ -1,7 +1,8 @@
 /**
- * @fileoverview The Gemini provider, on Google's `@google/genai` SDK.
+ * @fileoverview The Google provider: the Gemini API, through the
+ * `@google/genai` SDK.
  *
- * `GeminiMessageConverter` converts the OpenAI-format conversation into Gemini
+ * `GoogleMessageConverter` converts the OpenAI-format conversation into Gemini
  * contents, and the API's responses and stream chunks back:
  *
  * - System and developer messages become the `systemInstruction`.
@@ -19,16 +20,16 @@
  *   schema subset, such as `additionalProperties` and `$schema`.
  *
  * ```ts
- * const client = new Client({gemini: {apiKey: geminiApiKey}});
+ * const client = new Client({google: {apiKey: googleApiKey}});
  * const response = await client.chat.completions.create({
- *   model: 'gemini/gemini-flash-latest',
+ *   model: 'google/gemini-flash-latest',
  *   messages: [{role: 'user', content: 'Hello!'}],
  * });
  * ```
  *
- * Without an `apiKey`, the SDK reads `GEMINI_API_KEY` or `GOOGLE_API_KEY` from
- * the environment. `max_tokens` becomes `maxOutputTokens` and `stop` becomes
- * `stopSequences`; other parameters pass through as fields of
+ * Without an `apiKey`, the SDK reads `GOOGLE_API_KEY` from the environment.
+ * `max_tokens` becomes `maxOutputTokens` and `stop` becomes `stopSequences`;
+ * other parameters pass through as fields of
  * `GenerateContentConfig`, with snake_case names, as in the OpenAI format,
  * becoming camelCase, so `top_p` becomes `topP`. The SDK sends only the fields
  * that `GenerateContentConfig` defines, so it leaves out parameters that
@@ -134,10 +135,10 @@ const IMAGE_MEDIA_TYPES: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
- * The configuration of a Gemini provider: a `baseURL`, and the options of the
+ * The configuration of a Google provider: a `baseURL`, and the options of the
  * SDK client, such as `apiKey` and `httpOptions`.
  */
-export interface GeminiProviderConfig extends GoogleGenAIOptions {
+export interface GoogleProviderConfig extends GoogleGenAIOptions {
   /**
    * The base URL of the API, such as a proxy's, in place of
    * `https://generativelanguage.googleapis.com`. It becomes the `baseUrl` of
@@ -147,7 +148,7 @@ export interface GeminiProviderConfig extends GoogleGenAIOptions {
 }
 
 /** The system instruction and the contents of a Gemini request. */
-export interface GeminiRequestContents {
+export interface GoogleRequestContents {
   /**
    * The texts of the system and developer messages, or undefined without
    * them.
@@ -186,7 +187,7 @@ interface CandidateParts {
 }
 
 /** Converts between canonical messages and Gemini contents. */
-export class GeminiMessageConverter {
+export class GoogleMessageConverter {
   /**
    * Converts messages into a system instruction and Gemini contents. Throws a
    * `TypeError` if a message has content or tool call arguments that Gemini
@@ -195,7 +196,7 @@ export class GeminiMessageConverter {
    * @param messages The conversation, which is not modified.
    * @return The system instruction and the other messages as contents.
    */
-  convertRequest(messages: readonly Message[]): GeminiRequestContents {
+  convertRequest(messages: readonly Message[]): GoogleRequestContents {
     const systemTexts: string[] = [];
     const contents: Array<Content & {parts: Part[]}> = [];
     const functionNames = new Map<string, string>();
@@ -362,17 +363,17 @@ export class GeminiMessageConverter {
 }
 
 /** Chat completions through the Gemini Developer API. */
-export class GeminiProvider extends Provider {
+export class GoogleProvider extends Provider {
   /** The SDK client. */
   readonly client: GoogleGenAI;
   /** The converter between canonical messages and Gemini contents. */
-  readonly converter = new GeminiMessageConverter();
+  readonly converter = new GoogleMessageConverter();
 
   /**
    * Creates the SDK client. Throws an `LLMError` if the SDK rejects the
    * configuration, or if no API key is set for the Gemini Developer API.
    */
-  constructor(config: GeminiProviderConfig = {}) {
+  constructor(config: GoogleProviderConfig = {}) {
     super();
     const {baseURL, ...clientOptions} = config;
     if (baseURL != null) {
@@ -385,8 +386,8 @@ export class GeminiProvider extends Provider {
       this.client = new GoogleGenAI(clientOptions);
     } catch (error) {
       throw new LLMError(
-        `Could not create the Gemini client: ${errorMessage(error)}`,
-        {provider: 'gemini', cause: error},
+        `Could not create the Google client: ${errorMessage(error)}`,
+        {provider: 'google', cause: error},
       );
     }
     // Without a key, the SDK would look for Google Cloud credentials instead,
@@ -395,9 +396,9 @@ export class GeminiProvider extends Provider {
       config.apiKey || process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
     if (!this.client.vertexai && !apiKey) {
       throw new LLMError(
-        'No Gemini API key: set apiKey in the provider config or the ' +
-          'GEMINI_API_KEY or GOOGLE_API_KEY environment variable.',
-        {provider: 'gemini'},
+        'No Google API key: set apiKey in the provider config or the ' +
+          'GOOGLE_API_KEY environment variable.',
+        {provider: 'google'},
       );
     }
   }
@@ -484,7 +485,7 @@ function userParts(content: Message['content']): Part[] {
     // Callers may send part types that the canonical types do not know.
     const {type} = part as {type: unknown};
     throw new TypeError(
-      `Unsupported content part type for Gemini: ${JSON.stringify(type)}.`,
+      `Unsupported content part type for Google: ${JSON.stringify(type)}.`,
     );
   });
 }
@@ -507,7 +508,7 @@ function imagePart(url: string): Part {
   if (mimeType === undefined) {
     throw new TypeError(
       'Cannot tell the media type of the image URL ' +
-        `${JSON.stringify(url.slice(0, 80))} for Gemini: use a base64 data ` +
+        `${JSON.stringify(url.slice(0, 80))} for Google: use a base64 data ` +
         'URL or a URL with an image file extension.',
     );
   }
@@ -896,8 +897,8 @@ function errorMessage(error: unknown): string {
  * request, so every error of a request becomes an `LLMError`.
  */
 function requestError(error: unknown): LLMError {
-  return new LLMError(`The Gemini request failed: ${errorMessage(error)}`, {
-    provider: 'gemini',
+  return new LLMError(`The Google request failed: ${errorMessage(error)}`, {
+    provider: 'google',
     cause: error,
   });
 }

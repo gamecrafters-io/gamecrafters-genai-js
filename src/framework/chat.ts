@@ -37,7 +37,7 @@ export interface ChatCompletionMessageToolCall {
   function: FunctionCall;
   /**
    * Provider data that must go back with the call in later requests, by
-   * provider, such as Gemini's thought signature as
+   * provider, such as Google's thought signature as
    * `{google: {thought_signature: '<base64>'}}`.
    */
   extra_content?: Record<string, unknown> | null;

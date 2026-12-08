@@ -1,6 +1,6 @@
 # @gamecrafters/genai
 
-One client for chat completions from OpenAI, DeepSeek, Anthropic, and Gemini,
+One client for chat completions from OpenAI, DeepSeek, Anthropic, and Google,
 in the OpenAI format, with functions as tools.
 
 [![npm][npm-shield]][npm-url]
@@ -43,7 +43,7 @@ changing the model name.
 
 Key features:
 
-- One `create` call for OpenAI, DeepSeek, Anthropic, and Gemini, with
+- One `create` call for OpenAI, DeepSeek, Anthropic, and Google, with
   messages, parameters, and responses in the OpenAI format.
 - Each provider's SDK is an optional peer dependency, imported only when a
   request first uses that provider.
@@ -78,7 +78,7 @@ Key features:
 
 1.  Install the package, Zod to describe tool arguments, and the SDK of each
     provider you use: `openai` for OpenAI and DeepSeek, `@anthropic-ai/sdk` for
-    Anthropic, and `@google/genai` for Gemini.
+    Anthropic, and `@google/genai` for Google.
 
     ```sh
     npm install @gamecrafters/genai zod openai
@@ -90,7 +90,7 @@ Key features:
     OPENAI_API_KEY=your_openai_api_key
     DEEPSEEK_API_KEY=your_deepseek_api_key
     ANTHROPIC_API_KEY=your_anthropic_api_key
-    GEMINI_API_KEY=your_gemini_api_key
+    GOOGLE_API_KEY=your_google_api_key
     ```
 
 ## Usage
@@ -123,7 +123,7 @@ default, a provider reads its API key from the environment:
 - `openai`: `OPENAI_API_KEY`
 - `deepseek`: `DEEPSEEK_API_KEY`
 - `anthropic`: `ANTHROPIC_API_KEY`
-- `gemini`: `GEMINI_API_KEY` or `GOOGLE_API_KEY`
+- `google`: `GOOGLE_API_KEY`
 
 To pass the keys yourself, or other options of a provider's constructor, give
 the client a configuration for each provider:
@@ -151,7 +151,7 @@ const client = new Client({
 A base URL replaces the provider's default one, so it takes the same form:
 `https://api.openai.com/v1` for OpenAI, `https://api.deepseek.com` for
 DeepSeek, `https://api.anthropic.com` for Anthropic, and
-`https://generativelanguage.googleapis.com` for Gemini.
+`https://generativelanguage.googleapis.com` for Google.
 
 `client.configure` takes the same object later; a provider that was already
 created is created again, with the new configuration, by its next request. A

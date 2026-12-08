@@ -18,7 +18,7 @@ const PROVIDERS = [
     defaultModel: 'deepseek-flash',
   },
   {
-    providerKey: 'gemini',
+    providerKey: 'google',
     variables: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     defaultModel: 'gemini-flash-latest',
   },

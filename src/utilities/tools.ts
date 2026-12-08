@@ -198,7 +198,7 @@ export class Tools {
    * same name.
    *
    * @param tools `Tool`s, and tool definitions without a function, which are
-   *     copied. A definition of a provider's own tool, such as Gemini's
+   *     copied. A definition of a provider's own tool, such as Google's
    *     `{googleSearch: {}}`, goes to the provider as it is.
    */
   constructor(tools: Iterable<ChatCompletionTool> = []) {
