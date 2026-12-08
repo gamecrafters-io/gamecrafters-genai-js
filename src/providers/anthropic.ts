@@ -190,26 +190,26 @@ export class AnthropicMessageConverter {
    */
   convertParameters(params: ProviderRequestParams): Record<string, unknown> {
     const {
-      max_tokens,
-      max_completion_tokens,
+      max_tokens: maxTokens,
+      max_completion_tokens: maxCompletionTokens,
       stop,
       tools,
-      tool_choice,
-      parallel_tool_calls,
+      tool_choice: toolChoice,
+      parallel_tool_calls: parallelToolCalls,
       ...others
     } = params;
     const request: Record<string, unknown> = withoutUnsetValues(others);
     request.max_tokens =
-      max_tokens ?? (max_completion_tokens || DEFAULT_MAX_TOKENS);
+      maxTokens ?? (maxCompletionTokens || DEFAULT_MAX_TOKENS);
     if (stop != null) {
       request.stop_sequences = typeof stop === 'string' ? [stop] : [...stop];
     }
     if (tools?.length) {
       request.tools = tools.map(anthropicTool);
     }
-    if (tool_choice != null || parallel_tool_calls === false) {
-      const choice = anthropicToolChoice(tool_choice ?? 'auto');
-      if (parallel_tool_calls === false && choice.type !== 'none') {
+    if (toolChoice != null || parallelToolCalls === false) {
+      const choice = anthropicToolChoice(toolChoice ?? 'auto');
+      if (parallelToolCalls === false && choice.type !== 'none') {
         choice.disable_parallel_tool_use = true;
       }
       request.tool_choice = choice;
@@ -402,6 +402,7 @@ function contentBlock(
     return part.text ? {type: 'text', text: part.text} : undefined;
   }
   if (part.type !== 'image_url') {
+    // Callers may send part types that the canonical types do not know.
     const {type} = part as {type: unknown};
     throw new TypeError(
       `Unsupported content part type for Anthropic: ${JSON.stringify(type)}.`,

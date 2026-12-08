@@ -3,6 +3,7 @@ import eslint from '@eslint/js';
 import {defineConfig} from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
+// ESLint reads the flat config from the default export.
 export default defineConfig(
   {ignores: ['build/', 'coverage/']},
   eslint.configs.recommended,

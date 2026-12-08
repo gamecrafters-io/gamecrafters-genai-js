@@ -243,11 +243,11 @@ export class GeminiMessageConverter {
    */
   convertParameters(params: ProviderRequestParams): GenerateContentConfig {
     const {
-      max_completion_tokens,
-      max_tokens,
+      max_completion_tokens: maxCompletionTokens,
+      max_tokens: maxTokens,
       stop,
       tools,
-      tool_choice,
+      tool_choice: toolChoice,
       ...others
     } = params;
     const config: Record<string, unknown> = {};
@@ -256,9 +256,9 @@ export class GeminiMessageConverter {
         config[camelCase(key)] = value;
       }
     }
-    const maxTokens = max_completion_tokens ?? max_tokens;
-    if (maxTokens != null) {
-      config.maxOutputTokens ??= maxTokens;
+    const maxOutputTokens = maxCompletionTokens ?? maxTokens;
+    if (maxOutputTokens != null) {
+      config.maxOutputTokens ??= maxOutputTokens;
     }
     if (stop != null) {
       config.stopSequences = typeof stop === 'string' ? [stop] : [...stop];
@@ -266,9 +266,9 @@ export class GeminiMessageConverter {
     if (tools?.length) {
       config.tools = geminiTools(tools);
     }
-    if (tool_choice != null) {
+    if (toolChoice != null) {
       config.toolConfig = {
-        functionCallingConfig: functionCallingConfig(tool_choice),
+        functionCallingConfig: functionCallingConfig(toolChoice),
       };
     }
     // The other parameters pass through as they are, for the API to check.
@@ -467,6 +467,7 @@ function userParts(content: Message['content']): Part[] {
     if (part.type === 'image_url') {
       return [imagePart(part.image_url.url)];
     }
+    // Callers may send part types that the canonical types do not know.
     const {type} = part as {type: unknown};
     throw new TypeError(
       `Unsupported content part type for Gemini: ${JSON.stringify(type)}.`,
@@ -603,6 +604,7 @@ function functionDeclaration(
     isRecord(parameters?.properties) &&
     Object.keys(parameters.properties).length > 0
   ) {
+    // The pruned schema passes through as it is, for the API to check.
     declaration.parameters = pruneSchema(parameters) as Schema;
   }
   return declaration;

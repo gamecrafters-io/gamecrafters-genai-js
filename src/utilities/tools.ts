@@ -480,6 +480,7 @@ function resultContent(name: string, result: unknown): string {
   }
 }
 
+/** Returns the message of an error, or the value as a string. */
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }

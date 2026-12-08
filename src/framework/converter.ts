@@ -53,18 +53,24 @@ export class OpenAICompliantMessageConverter {
    * @return New messages in the OpenAI format.
    */
   convertRequest(messages: readonly Message[]): Message[] {
-    return messages.map(({reasoning_content, tool_calls, ...message}) => {
-      const converted = withoutUnsetValues(message) as Message;
-      if (this.sendReasoningContent && reasoning_content != null) {
-        converted.reasoning_content = reasoning_content;
-      }
-      if (tool_calls) {
-        converted.tool_calls = tool_calls.map(
-          ({extra_content, ...toolCall}) => toolCall,
-        );
-      }
-      return converted;
-    });
+    return messages.map(
+      ({
+        reasoning_content: reasoningContent,
+        tool_calls: toolCalls,
+        ...message
+      }) => {
+        const converted = withoutUnsetValues(message) as Message;
+        if (this.sendReasoningContent && reasoningContent != null) {
+          converted.reasoning_content = reasoningContent;
+        }
+        if (toolCalls) {
+          converted.tool_calls = toolCalls.map(
+            ({extra_content: extraContent, ...toolCall}) => toolCall,
+          );
+        }
+        return converted;
+      },
+    );
   }
 
   /**
@@ -89,6 +95,8 @@ export class OpenAICompliantMessageConverter {
    *     returned.
    */
   convertChunk(chunk: object): ChatCompletionChunk {
+    // The canonical types describe the OpenAI format, which the chunk is in
+    // already.
     return structuredClone(chunk) as ChatCompletionChunk;
   }
 }
