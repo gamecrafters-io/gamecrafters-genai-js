@@ -9,7 +9,7 @@
  * ```ts
  * const client = new Client({deepseek: {apiKey: deepseekApiKey}});
  * const response = await client.chat.completions.create({
- *   model: 'deepseek:deepseek-flash',
+ *   model: 'deepseek/deepseek-flash',
  *   messages: [{role: 'user', content: 'Hello!'}],
  * });
  * ```

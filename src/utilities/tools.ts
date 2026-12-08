@@ -14,7 +14,7 @@
  *   parameters: z.object({city: z.string()}),
  * });
  * const response = await client.chat.completions.create({
- *   model: 'openai:gpt-5-mini',
+ *   model: 'openai/gpt-5-mini',
  *   messages: [{role: 'user', content: 'Is it warm in Paris?'}],
  *   tools: [getWeather],
  *   max_turns: 3,
@@ -178,7 +178,7 @@ interface PreparedCall {
  * ```ts
  * const tools = new Tools([getWeather]);
  * const response = await client.chat.completions.create({
- *   model: 'openai:gpt-5-mini',
+ *   model: 'openai/gpt-5-mini',
  *   messages,
  *   tools: tools.definitions(),
  * });

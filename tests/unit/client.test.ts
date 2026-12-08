@@ -123,7 +123,7 @@ function slowly(providerClass: ProviderClass): ProviderLoader {
     });
 }
 
-async function contentOf(client: Client, model = 'fake:m'): Promise<unknown> {
+async function contentOf(client: Client, model = 'fake/m'): Promise<unknown> {
   const response = await client.chat.completions.create({model, messages: []});
   return response.choices[0]?.message.content;
 }
@@ -171,7 +171,7 @@ describe('Client', () => {
     const messages: Message[] = [{role: 'user', content: 'Hi'}];
 
     const response = await new Client().chat.completions.create({
-      model: 'fake:fake-model',
+      model: 'fake/fake-model',
       messages,
       temperature: 0.2,
     });
@@ -189,19 +189,19 @@ describe('Client', () => {
     ]);
   });
 
-  it('splits the model at the first colon', async () => {
-    await contentOf(new Client(), 'fake:org/model:v1');
+  it('splits the model at the first slash', async () => {
+    await contentOf(new Client(), 'fake/org/model:v1');
 
     expect(instances[0]?.calls[0]?.model).toBe('org/model:v1');
   });
 
-  it.each(['fake-model', ':fake-model', 'fake:'])(
+  it.each(['fake-model', 'fake:fake-model', '/fake-model', 'fake/'])(
     'rejects the model "%s", which lacks a provider or a name',
     async (model) => {
       await expect(contentOf(new Client(), model)).rejects.toThrow(
         new TypeError(
           `Invalid model "${model}"; expected the format ` +
-            '"<provider>:<model>", such as "openai:gpt-5-mini".',
+            '"<provider>/<model>", such as "openai/gpt-5-mini".',
         ),
       );
       expect(createProvider).not.toHaveBeenCalled();
@@ -209,7 +209,7 @@ describe('Client', () => {
   );
 
   it('rejects an unsupported provider', async () => {
-    await expect(contentOf(new Client(), 'nope:m')).rejects.toThrow(
+    await expect(contentOf(new Client(), 'nope/m')).rejects.toThrow(
       /^Unsupported provider "nope"; the supported providers are: .*fake, .*other/,
     );
     expect(createProvider).not.toHaveBeenCalled();
@@ -218,9 +218,9 @@ describe('Client', () => {
   it('creates each provider once, with its configuration', async () => {
     const client = new Client({fake: {content: 'Configured.'}});
 
-    expect(await contentOf(client, 'fake:a')).toBe('Configured.');
-    await contentOf(client, 'fake:b');
-    await contentOf(client, 'other:c');
+    expect(await contentOf(client, 'fake/a')).toBe('Configured.');
+    await contentOf(client, 'fake/b');
+    await contentOf(client, 'other/c');
 
     expect(createProvider.mock.calls).toEqual([
       ['fake', {content: 'Configured.'}],
@@ -302,7 +302,7 @@ describe('Completions', () => {
     };
 
     await new Client().chat.completions.create(
-      {model: 'fake:m', messages: []},
+      {model: 'fake/m', messages: []},
       options,
     );
 
@@ -314,7 +314,7 @@ describe('Completions', () => {
     const {signal} = new AbortController();
 
     const stream = await new Client().chat.completions.create(
-      {model: 'fake:m', messages: [], stream: true, max_tokens: 3},
+      {model: 'fake/m', messages: [], stream: true, max_tokens: 3},
       {signal},
     );
     const chunks = await Array.fromAsync(stream);
@@ -335,16 +335,16 @@ describe('Completions', () => {
 
   it('types the result by the stream parameter', () => {
     function streamed(completions: Completions) {
-      return completions.create({model: 'fake:m', messages: [], stream: true});
+      return completions.create({model: 'fake/m', messages: [], stream: true});
     }
     function completed(completions: Completions) {
-      return completions.create({model: 'fake:m', messages: []});
+      return completions.create({model: 'fake/m', messages: []});
     }
     function notStreamed(completions: Completions) {
-      return completions.create({model: 'fake:m', messages: [], stream: false});
+      return completions.create({model: 'fake/m', messages: [], stream: false});
     }
     function either(completions: Completions, stream: boolean) {
-      return completions.create({model: 'fake:m', messages: [], stream});
+      return completions.create({model: 'fake/m', messages: [], stream});
     }
 
     expectTypeOf(streamed).returns.toEqualTypeOf<
@@ -363,7 +363,7 @@ describe('Completions', () => {
     });
 
     const response = await client.chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages: [],
     });
 
@@ -382,7 +382,7 @@ describe('Completions', () => {
     });
 
     const response = await client.chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages: [],
     });
 
@@ -398,7 +398,7 @@ describe('Completions', () => {
       const client = new Client({fake: {content}});
 
       const response = await client.chat.completions.create({
-        model: 'fake:m',
+        model: 'fake/m',
         messages: [],
       });
 
@@ -412,7 +412,7 @@ describe('Completions', () => {
     const client = new Client({fake: {replies}});
 
     const response = await client.chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages: [],
       tools: [add, GOOGLE_SEARCH],
     });
@@ -434,7 +434,7 @@ describe('Completions', () => {
 
   it('sends the tool definitions with stream', async () => {
     const stream = await new Client().chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages: [],
       stream: true,
       tools: [add],
@@ -457,7 +457,7 @@ describe('Completions', () => {
     ];
 
     const response = await client.chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages,
       tools: [add, multiply],
       max_turns: 3,
@@ -506,7 +506,7 @@ describe('Completions', () => {
       });
 
       const response = await client.chat.completions.create({
-        model: 'fake:m',
+        model: 'fake/m',
         messages: [],
         tools: [add],
         max_turns: maxTurns,
@@ -530,7 +530,7 @@ describe('Completions', () => {
 
   it("runs the tool loop with a provider's own tools", async () => {
     const response = await new Client().chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages: [],
       tools: [add, GOOGLE_SEARCH],
       max_turns: 2,
@@ -552,7 +552,7 @@ describe('Completions', () => {
 
     await expect(
       client.chat.completions.create({
-        model: 'fake:m',
+        model: 'fake/m',
         messages: [],
         tools: [add],
         max_turns: 2,
@@ -567,7 +567,7 @@ describe('Completions', () => {
 
   it('ignores max_turns without tools', async () => {
     const response = await new Client().chat.completions.create({
-      model: 'fake:m',
+      model: 'fake/m',
       messages: [],
       max_turns: 3,
     });
@@ -579,7 +579,7 @@ describe('Completions', () => {
   it('rejects stream with max_turns', async () => {
     await expect(
       new Client().chat.completions.create({
-        model: 'fake:m',
+        model: 'fake/m',
         messages: [],
         stream: true,
         tools: [add],
@@ -599,7 +599,7 @@ describe('Completions', () => {
     async (maxTurns) => {
       await expect(
         new Client().chat.completions.create({
-          model: 'fake:m',
+          model: 'fake/m',
           messages: [],
           tools: [add],
           max_turns: maxTurns,
@@ -621,7 +621,7 @@ describe('Completions', () => {
 
     await expect(
       new Client().chat.completions.create({
-        model: 'fake:m',
+        model: 'fake/m',
         messages: [],
         tools: [add, getTime],
         max_turns: 2,
@@ -639,7 +639,7 @@ describe('Completions', () => {
   it('rejects tools it cannot send before creating the provider', async () => {
     await expect(
       new Client().chat.completions.create({
-        model: 'fake:m',
+        model: 'fake/m',
         messages: [],
         tools: [add, add],
       }),

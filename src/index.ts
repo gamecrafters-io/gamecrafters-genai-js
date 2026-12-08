@@ -11,7 +11,7 @@
  *
  * const client = new Client();
  * const response = await client.chat.completions.create({
- *   model: 'anthropic:claude-sonnet-4-5',
+ *   model: 'anthropic/claude-sonnet-4-5',
  *   messages: [{role: 'user', content: 'Hello!'}],
  * });
  * console.log(response.choices[0]?.message.content);
@@ -30,7 +30,7 @@
  *   parameters: z.object({city: z.string()}),
  * });
  * const response = await client.chat.completions.create({
- *   model: 'openai:gpt-5-mini',
+ *   model: 'openai/gpt-5-mini',
  *   messages: [{role: 'user', content: 'Is it warm in Paris?'}],
  *   tools: [getWeather],
  *   max_turns: 3,

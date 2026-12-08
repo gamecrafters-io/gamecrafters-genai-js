@@ -51,7 +51,7 @@ describe.each(PROVIDERS)(
   {timeout: TIMEOUT},
   ({providerKey, variables, defaultModel}) => {
     const modelVariable = `GENAI_TEST_${providerKey.toUpperCase()}_MODEL`;
-    const model = `${providerKey}:${process.env[modelVariable] || defaultModel}`;
+    const model = `${providerKey}/${process.env[modelVariable] || defaultModel}`;
 
     beforeEach(({skip}) => {
       skip(

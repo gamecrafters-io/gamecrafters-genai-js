@@ -240,7 +240,7 @@ describe('ChatCompletionChunk', () => {
 describe('ChatCompletionRequest', () => {
   it('names the provider and model and passes other parameters through', () => {
     const request: ChatCompletionRequest = {
-      model: 'openai:gpt-5-mini',
+      model: 'openai/gpt-5-mini',
       messages: [QUESTION, TOOL_MESSAGE],
       temperature: 0,
       max_tokens: 256,

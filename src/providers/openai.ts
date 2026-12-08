@@ -7,7 +7,7 @@
  * ```ts
  * const client = new Client({openai: {apiKey: openaiApiKey}});
  * const response = await client.chat.completions.create({
- *   model: 'openai:gpt-5-mini',
+ *   model: 'openai/gpt-5-mini',
  *   messages: [{role: 'user', content: 'Hello!'}],
  * });
  * ```
@@ -67,7 +67,7 @@ export class OpenAIProvider extends Provider {
     return 'OpenAI';
   }
 
-  /** The key of the provider, as in `<provider>:<model>` models. */
+  /** The key of the provider, as in `<provider>/<model>` models. */
   protected get providerKey(): string {
     return 'openai';
   }

@@ -21,7 +21,7 @@
  * ```ts
  * const client = new Client({gemini: {apiKey: geminiApiKey}});
  * const response = await client.chat.completions.create({
- *   model: 'gemini:gemini-flash-latest',
+ *   model: 'gemini/gemini-flash-latest',
  *   messages: [{role: 'user', content: 'Hello!'}],
  * });
  * ```

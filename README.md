@@ -58,7 +58,7 @@
 
 `@gamecrafters/genai` sends chat completion requests to several LLM providers
 through one client. You write each request in OpenAI's chat completions format
-and name its model as `<provider>:<model>`, such as `openai:gpt-5-mini`; the
+and name its model as `<provider>/<model>`, such as `openai/gpt-5-mini`; the
 client translates the request for that provider and returns the answer in the
 same format, whichever provider gave it. Switching providers is a matter of
 changing the model name.
@@ -128,7 +128,7 @@ import {Client} from '@gamecrafters/genai';
 
 const client = new Client();
 const response = await client.chat.completions.create({
-  model: 'openai:gpt-5-mini',
+  model: 'openai/gpt-5-mini',
   messages: [{role: 'user', content: 'Hello!'}],
 });
 console.log(response.choices[0]?.message.content);
@@ -136,7 +136,7 @@ console.log(response.choices[0]?.message.content);
 
 This prints the model's answer, such as `Hello! How can I help you today?`. To
 ask another provider, change the model, such as to
-`anthropic:claude-sonnet-5-5`. Messages, request parameters such as
+`anthropic/claude-sonnet-5-5`. Messages, request parameters such as
 `temperature` and `max_tokens`, and the response are all in the OpenAI format.
 A second argument takes options for the request: an abort `signal`, a
 `timeout` in milliseconds, and extra HTTP `headers`.
@@ -173,7 +173,7 @@ completion's chunks, in the OpenAI format:
 
 ```typescript
 const stream = await client.chat.completions.create({
-  model: 'openai:gpt-5-mini',
+  model: 'openai/gpt-5-mini',
   messages: [{role: 'user', content: 'Tell me a story.'}],
   stream: true,
 });
@@ -205,7 +205,7 @@ const getWeather = tool(({city, days}) => ({city, days, forecast: 'sunny'}), {
 });
 
 const response = await client.chat.completions.create({
-  model: 'openai:gpt-5-mini',
+  model: 'openai/gpt-5-mini',
   messages: [{role: 'user', content: 'Is it warm in Paris?'}],
   tools: [getWeather],
   max_turns: 3,
@@ -229,7 +229,7 @@ import type {Message} from '@gamecrafters/genai';
 const tools = new Tools([getWeather]);
 const messages: Message[] = [{role: 'user', content: 'Is it warm in Paris?'}];
 const response = await client.chat.completions.create({
-  model: 'openai:gpt-5-mini',
+  model: 'openai/gpt-5-mini',
   messages,
   tools: [getWeather],
 });

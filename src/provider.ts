@@ -117,13 +117,13 @@ export class ProviderFactory {
    * key. The loader runs only when the factory creates the provider.
    *
    * @param providerKey The key that models name the provider by, as in
-   *     `<provider>:<model>`. It cannot be empty or contain a colon.
+   *     `<provider>/<model>`. It cannot be empty or contain a slash.
    */
   static registerProvider(providerKey: string, loader: ProviderLoader): void {
-    if (providerKey === '' || providerKey.includes(':')) {
+    if (providerKey === '' || providerKey.includes('/')) {
       throw new TypeError(
         `Invalid provider key "${providerKey}": it must be non-empty and ` +
-          'without colons.',
+          'without slashes.',
       );
     }
     ProviderFactory.registeredProviders.set(providerKey, loader);

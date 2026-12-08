@@ -308,8 +308,8 @@ export interface ProviderRequestParams {
 /** A chat completion request. */
 export interface ChatCompletionRequest extends ProviderRequestParams {
   /**
-   * The provider and the model as `<provider>:<model>`, such as
-   * `openai:gpt-5-mini`. The model ID may contain colons.
+   * The provider and the model as `<provider>/<model>`, such as
+   * `openai/gpt-5-mini`. The model ID may contain slashes.
    */
   model: string;
   /** The conversation so far, which the request does not modify. */

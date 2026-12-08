@@ -159,7 +159,7 @@ describe('ProviderFactory', () => {
     expect(provider).toBeInstanceOf(LoudProvider);
   });
 
-  it.each(['', 'my:provider'])(
+  it.each(['', 'my/provider'])(
     'rejects the key "%s", which models cannot name',
     (providerKey) => {
       expect(() =>

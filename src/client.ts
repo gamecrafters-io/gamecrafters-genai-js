@@ -1,14 +1,14 @@
 /**
  * @fileoverview The client that routes chat completions to providers.
  *
- * A model is named as `<provider>:<model>`, such as `openai:gpt-5-mini`: the
- * client creates the provider for the part before the first colon on first
+ * A model is named as `<provider>/<model>`, such as `openai/gpt-5-mini`: the
+ * client creates the provider for the part before the first slash on first
  * use and passes it the rest as the model name.
  *
  * ```ts
  * const client = new Client({openai: {apiKey: openaiApiKey}});
  * const response = await client.chat.completions.create({
- *   model: 'openai:gpt-5-mini',
+ *   model: 'openai/gpt-5-mini',
  *   messages: [{role: 'user', content: 'Hello!'}],
  * });
  * console.log(response.choices[0]?.message.content);
@@ -38,7 +38,7 @@ const THINK_END_TAG = '</think>';
 export type ProviderConfigs = Readonly<Record<string, ProviderConfig>>;
 
 /**
- * Returns the provider that a `<provider>:<model>` model names, and the
+ * Returns the provider that a `<provider>/<model>` model names, and the
  * provider's name for the model.
  */
 export type ModelResolver = (
@@ -94,17 +94,17 @@ export class Client {
 
   /**
    * Returns the provider that `model` names, creating it on first use, and
-   * the provider's name for the model. Only the first colon separates the
-   * two, so the model name can contain colons.
+   * the provider's name for the model. Only the first slash separates the
+   * two, so the model name can contain slashes.
    */
   private async resolveModel(
     model: string,
   ): Promise<[provider: Provider, model: string]> {
-    const separator = model.indexOf(':');
+    const separator = model.indexOf('/');
     if (separator <= 0 || separator === model.length - 1) {
       throw new TypeError(
         `Invalid model "${model}"; expected the format ` +
-          '"<provider>:<model>", such as "openai:gpt-5-mini".',
+          '"<provider>/<model>", such as "openai/gpt-5-mini".',
       );
     }
     const providerKey = model.slice(0, separator);
@@ -195,7 +195,7 @@ export class Completions {
    * provider's SDK is not installed or the provider fails to create the
    * completion. The error of a tool function that fails passes through.
    *
-   * @param request The request, whose `model` is `<provider>:<model>`.
+   * @param request The request, whose `model` is `<provider>/<model>`.
    * @param options Options for this request, such as an abort signal.
    * @return The completion.
    */
