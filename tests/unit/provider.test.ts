@@ -1,6 +1,7 @@
 import {describe, expect, expectTypeOf, it, vi} from 'vitest';
+import {GenAIError} from '../../src/errors.js';
 import type {ChatCompletion, Message} from '../../src/framework/chat.js';
-import {LLMError, Provider, ProviderFactory} from '../../src/provider.js';
+import {Provider, ProviderFactory} from '../../src/provider.js';
 import {AnthropicProvider} from '../../src/providers/anthropic.js';
 import {DeepSeekProvider} from '../../src/providers/deepseek.js';
 import {GoogleProvider} from '../../src/providers/google.js';
@@ -57,30 +58,6 @@ async function contentOf(provider: Provider): Promise<string | null> {
   return response.choices[0]?.message.content ?? null;
 }
 
-describe('LLMError', () => {
-  it('keeps the provider and the cause', () => {
-    const cause = new Error('Rate limited.');
-
-    const error = new LLMError('The request failed.', {
-      provider: 'openai',
-      cause,
-    });
-
-    expect(error).toBeInstanceOf(Error);
-    expect(error.name).toBe('LLMError');
-    expect(error.message).toBe('The request failed.');
-    expect(error.provider).toBe('openai');
-    expect(error.cause).toBe(cause);
-  });
-
-  it('has no provider or cause unless given', () => {
-    const error = new LLMError('The request failed.');
-
-    expect(error.provider).toBeUndefined();
-    expect(error).not.toHaveProperty('cause');
-  });
-});
-
 describe('Provider', () => {
   it('needs a subclass to create completions', () => {
     expectTypeOf<typeof Provider>().not.toExtend<new () => Provider>();
@@ -90,7 +67,9 @@ describe('Provider', () => {
     const echo = new EchoProvider();
 
     expect(() => echo.chatCompletionsCreateStream('echo-1', [])).toThrow(
-      new LLMError('EchoProvider does not support streaming chat completions.'),
+      new GenAIError(
+        'EchoProvider does not support streaming chat completions.',
+      ),
     );
   });
 });
@@ -194,7 +173,7 @@ describe('ProviderFactory', () => {
         'missing_sdk',
       ).catch((e: unknown) => e);
 
-      expect(error).toBeInstanceOf(LLMError);
+      expect(error).toBeInstanceOf(GenAIError);
       expect(error).toMatchObject({
         message:
           `The missing_sdk provider needs the ${packageName} package, which ` +

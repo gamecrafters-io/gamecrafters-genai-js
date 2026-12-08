@@ -30,6 +30,7 @@
  */
 
 import {Anthropic, AnthropicError, type ClientOptions} from '@anthropic-ai/sdk';
+import {clientCreationError, requestError} from '../errors.js';
 import type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -51,8 +52,12 @@ import {
   parseDataUrl,
   withoutUnsetValues,
 } from '../framework/converter.js';
-import {LLMError, Provider} from '../provider.js';
+import {Provider} from '../provider.js';
 
+/** The name of the provider in error messages. */
+const PROVIDER_NAME = 'Anthropic';
+/** The key of the provider, as in `<provider>/<model>` models. */
+const PROVIDER_KEY = 'anthropic';
 const DEFAULT_MAX_TOKENS = 4096;
 const SYSTEM_ROLES: ReadonlySet<Role> = new Set(['system', 'developer']);
 const FINISH_REASONS: ReadonlyMap<string, string> = new Map([
@@ -298,7 +303,7 @@ export class AnthropicProvider extends Provider {
   readonly converter = new AnthropicMessageConverter();
 
   /**
-   * Creates the SDK client. Throws an `LLMError` if the SDK rejects the
+   * Creates the SDK client. Throws a `GenAIError` if the SDK rejects the
    * configuration.
    */
   constructor(config: AnthropicProviderConfig = {}) {
@@ -307,10 +312,7 @@ export class AnthropicProvider extends Provider {
       this.client = new Anthropic(config);
     } catch (error) {
       if (error instanceof AnthropicError) {
-        throw new LLMError(
-          `Could not create the Anthropic client: ${error.message}`,
-          {provider: 'anthropic', cause: error},
-        );
+        throw clientCreationError(PROVIDER_NAME, PROVIDER_KEY, error);
       }
       throw error;
     }
@@ -331,7 +333,7 @@ export class AnthropicProvider extends Provider {
       );
     } catch (error) {
       if (error instanceof AnthropicError) {
-        throw requestError(error);
+        throw requestError(PROVIDER_NAME, PROVIDER_KEY, error);
       }
       throw error;
     }
@@ -353,7 +355,7 @@ export class AnthropicProvider extends Provider {
       yield* this.converter.convertStream(events);
     } catch (error) {
       if (error instanceof AnthropicError) {
-        throw requestError(error);
+        throw requestError(PROVIDER_NAME, PROVIDER_KEY, error);
       }
       throw error;
     }
@@ -681,12 +683,4 @@ function chunk(
 /** Returns the current time in Unix seconds. */
 function unixTime(): number {
   return Math.floor(Date.now() / 1000);
-}
-
-/** Returns the error to throw for a failed SDK request. */
-function requestError(error: AnthropicError): LLMError {
-  return new LLMError(`The Anthropic request failed: ${error.message}`, {
-    provider: 'anthropic',
-    cause: error,
-  });
 }

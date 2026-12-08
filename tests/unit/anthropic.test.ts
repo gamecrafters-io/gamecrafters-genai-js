@@ -1,12 +1,12 @@
 import {AnthropicError, type Anthropic} from '@anthropic-ai/sdk';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {GenAIError} from '../../src/errors.js';
 import type {
   ChatCompletionTool,
   ContentPart,
   Message,
   ToolChoice,
 } from '../../src/framework/chat.js';
-import {LLMError} from '../../src/provider.js';
 import {
   AnthropicMessageConverter,
   AnthropicProvider,
@@ -535,7 +535,7 @@ describe('AnthropicProvider', () => {
       .chatCompletionsCreate('claude-test', [{role: 'user', content: 'Hi'}])
       .catch((error: unknown) => error);
 
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: 'The Anthropic request failed: Overloaded.',
       provider: 'anthropic',
@@ -590,7 +590,7 @@ describe('AnthropicProvider', () => {
     })().catch((error: unknown) => error);
 
     expect(deltas).toEqual([{role: 'assistant'}]);
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: 'The Anthropic request failed: Connection reset.',
       provider: 'anthropic',

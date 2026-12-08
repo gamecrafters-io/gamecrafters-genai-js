@@ -53,6 +53,7 @@ import {
   type Schema,
   type Tool,
 } from '@google/genai';
+import {GenAIError, clientCreationError, requestError} from '../errors.js';
 import type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -75,8 +76,12 @@ import {
   parseArguments,
   parseDataUrl,
 } from '../framework/converter.js';
-import {LLMError, Provider} from '../provider.js';
+import {Provider} from '../provider.js';
 
+/** The name of the provider in error messages. */
+const PROVIDER_NAME = 'Google';
+/** The key of the provider, as in `<provider>/<model>` models. */
+const PROVIDER_KEY = 'google';
 const SYSTEM_ROLES: ReadonlySet<Role> = new Set(['system', 'developer']);
 /** The keywords of the OpenAPI schema subset that function declarations take. */
 const SCHEMA_KEYS: ReadonlySet<string> = new Set([
@@ -372,7 +377,7 @@ export class GoogleProvider extends Provider {
   readonly converter = new GoogleMessageConverter();
 
   /**
-   * Creates the SDK client. Throws an `LLMError` if the SDK rejects the
+   * Creates the SDK client. Throws a `GenAIError` if the SDK rejects the
    * configuration, or if no API key is set for the Gemini Developer API.
    */
   constructor(config: GoogleProviderConfig = {}) {
@@ -388,20 +393,17 @@ export class GoogleProvider extends Provider {
     try {
       this.client = new GoogleGenAI(clientOptions);
     } catch (error) {
-      throw new LLMError(
-        `Could not create the Google client: ${errorMessage(error)}`,
-        {provider: 'google', cause: error},
-      );
+      throw clientCreationError(PROVIDER_NAME, PROVIDER_KEY, error);
     }
     // Without a key, the SDK would look for Google Cloud credentials instead,
     // and fail only once a request needs them.
     const apiKey =
       config.apiKey || process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
     if (!this.client.vertexai && !apiKey) {
-      throw new LLMError(
+      throw new GenAIError(
         'No Google API key: set apiKey in the provider config or the ' +
           'GOOGLE_API_KEY environment variable.',
-        {provider: 'google'},
+        {provider: PROVIDER_KEY},
       );
     }
   }
@@ -417,7 +419,10 @@ export class GoogleProvider extends Provider {
     try {
       response = await this.client.models.generateContent(request);
     } catch (error) {
-      throw requestError(error);
+      // The SDK throws an `ApiError` for an error response, and the error of
+      // the underlying request otherwise, such as a network failure or an
+      // aborted request, so every error of a request becomes a `GenAIError`.
+      throw requestError(PROVIDER_NAME, PROVIDER_KEY, error);
     }
     return this.converter.convertResponse(response, model);
   }
@@ -433,7 +438,7 @@ export class GoogleProvider extends Provider {
     try {
       responses = await this.client.models.generateContentStream(request);
     } catch (error) {
-      throw requestError(error);
+      throw requestError(PROVIDER_NAME, PROVIDER_KEY, error);
     }
     yield* this.converter.convertStream(withRequestErrors(responses), model);
   }
@@ -864,14 +869,14 @@ function streamChunk(
   return chunk;
 }
 
-/** Yields the chunks of a stream, throwing its errors as `LLMError`s. */
+/** Yields the chunks of a stream, throwing its errors as `GenAIError`s. */
 async function* withRequestErrors(
   responses: AsyncIterable<GenerateContentResponse>,
 ): AsyncGenerator<GenerateContentResponse> {
   try {
     yield* responses;
   } catch (error) {
-    throw requestError(error);
+    throw requestError(PROVIDER_NAME, PROVIDER_KEY, error);
   }
 }
 
@@ -885,23 +890,4 @@ function camelCase(name: string): string {
 /** Returns the current time in Unix seconds. */
 function unixTime(): number {
   return Math.floor(Date.now() / 1000);
-}
-
-/** Returns the message of an error, or the value as a string. */
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-/**
- * Returns the error to throw for a failed SDK request.
- *
- * The SDK throws an `ApiError` for an error response, and the error of the
- * underlying request otherwise, such as a network failure or an aborted
- * request, so every error of a request becomes an `LLMError`.
- */
-function requestError(error: unknown): LLMError {
-  return new LLMError(`The Google request failed: ${errorMessage(error)}`, {
-    provider: 'google',
-    cause: error,
-  });
 }

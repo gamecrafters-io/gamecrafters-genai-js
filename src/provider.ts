@@ -14,6 +14,7 @@
  * ```
  */
 
+import {GenAIError} from './errors.js';
 import type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -22,24 +23,6 @@ import type {
   RequestOptions,
 } from './framework/chat.js';
 import {BUILT_IN_PROVIDERS} from './providers/index.js';
-
-/** Options for an `LLMError`. */
-export interface LLMErrorOptions extends ErrorOptions {
-  /** The key of the provider that failed, such as `openai`. */
-  provider?: string;
-}
-
-/** An error raised by a provider or its SDK. */
-export class LLMError extends Error {
-  /** The key of the provider that failed, when known. */
-  readonly provider: string | undefined;
-
-  constructor(message: string, options: LLMErrorOptions = {}) {
-    super(message, options);
-    this.name = 'LLMError';
-    this.provider = options.provider;
-  }
-}
 
 /**
  * The configuration of a provider: the options that its constructor takes,
@@ -65,7 +48,7 @@ export type ProviderLoader = () => ProviderClass | Promise<ProviderClass>;
  */
 export abstract class Provider {
   /**
-   * Creates a chat completion. Rejects with an `LLMError` when the provider
+   * Creates a chat completion. Rejects with a `GenAIError` when the provider
    * fails to create it.
    *
    * @param model The provider's name for the model, without the provider key.
@@ -84,7 +67,7 @@ export abstract class Provider {
 
   /**
    * Streams a chat completion. Takes the same arguments as
-   * `chatCompletionsCreate`. The default throws an `LLMError`, since
+   * `chatCompletionsCreate`. The default throws a `GenAIError`, since
    * streaming needs the provider's support.
    *
    * @return The chunks of the completion, in order.
@@ -95,7 +78,7 @@ export abstract class Provider {
     _params?: ProviderRequestParams,
     _options?: RequestOptions,
   ): AsyncIterable<ChatCompletionChunk> {
-    throw new LLMError(
+    throw new GenAIError(
       `${this.constructor.name} does not support streaming chat completions.`,
     );
   }
@@ -141,7 +124,7 @@ export class ProviderFactory {
 
   /**
    * Creates a provider, running its loader. Throws a `TypeError` for an
-   * unsupported provider key, and an `LLMError` that says what to install
+   * unsupported provider key, and a `GenAIError` that says what to install
    * when the provider needs a package that is not installed.
    *
    * @param providerKey The key of the provider, such as `openai`.
@@ -166,7 +149,7 @@ export class ProviderFactory {
       if (packageName === undefined) {
         throw error;
       }
-      throw new LLMError(
+      throw new GenAIError(
         `The ${providerKey} provider needs the ${packageName} package, ` +
           `which is not installed. Install it with ` +
           `\`npm install ${packageName}\`.`,

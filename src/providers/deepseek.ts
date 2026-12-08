@@ -20,8 +20,8 @@
  * they are.
  */
 
+import {GenAIError} from '../errors.js';
 import {OpenAICompliantMessageConverter} from '../framework/converter.js';
-import {LLMError} from '../provider.js';
 import {OpenAIProvider, type OpenAIProviderConfig} from './openai.js';
 
 const DEEPSEEK_BASE_URL = 'https://api.deepseek.com';
@@ -34,7 +34,7 @@ export class DeepSeekProvider extends OpenAIProvider {
   });
 
   /**
-   * Creates the SDK client for the DeepSeek API. Throws an `LLMError` if
+   * Creates the SDK client for the DeepSeek API. Throws a `GenAIError` if
    * neither `apiKey` nor `DEEPSEEK_API_KEY` is set.
    *
    * @param config Options of the SDK client, such as `baseURL`, which
@@ -46,7 +46,7 @@ export class DeepSeekProvider extends OpenAIProvider {
       config.apiKey ?? (process.env.DEEPSEEK_API_KEY || DEEPSEEK_API_KEY);
     // Without a key, the SDK would send OPENAI_API_KEY to DeepSeek.
     if (!apiKey) {
-      throw new LLMError(
+      throw new GenAIError(
         'No DeepSeek API key: set apiKey in the provider config or the ' +
           'DEEPSEEK_API_KEY environment variable.',
         {provider: 'deepseek'},

@@ -1,7 +1,7 @@
 import {APIConnectionError, OpenAIError} from 'openai';
 import {afterEach, describe, expect, it, vi} from 'vitest';
+import {GenAIError} from '../../src/errors.js';
 import type {ChatCompletionChunk, Message} from '../../src/framework/chat.js';
-import {LLMError} from '../../src/provider.js';
 import {OpenAIProvider} from '../../src/providers/openai.js';
 
 const COMPLETION = {
@@ -129,7 +129,7 @@ describe('OpenAIProvider', () => {
       .chatCompletionsCreate('gpt-test', [])
       .catch((error: unknown) => error);
 
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: 'The OpenAI request failed: Connection error.',
       provider: 'openai',
@@ -202,7 +202,7 @@ describe('OpenAIProvider', () => {
     })().catch((error: unknown) => error);
 
     expect(contents).toEqual(['Hi']);
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: 'The OpenAI request failed: Stream interrupted.',
       provider: 'openai',
@@ -219,11 +219,11 @@ describe('OpenAIProvider', () => {
     );
   });
 
-  it('throws an LLMError without an API key', () => {
+  it('throws a GenAIError without an API key', () => {
     vi.stubEnv('OPENAI_API_KEY', undefined);
     vi.stubEnv('OPENAI_ADMIN_KEY', undefined);
 
-    expect(() => new OpenAIProvider()).toThrow(LLMError);
+    expect(() => new OpenAIProvider()).toThrow(GenAIError);
     expect(() => new OpenAIProvider()).toThrow(
       /^Could not create the OpenAI client: /,
     );

@@ -6,13 +6,13 @@ import {
   GenerateContentResponse,
 } from '@google/genai';
 import {afterEach, describe, expect, it, vi, type Mock} from 'vitest';
+import {GenAIError} from '../../src/errors.js';
 import type {
   ChatCompletionTool,
   ContentPart,
   Message,
   ToolChoice,
 } from '../../src/framework/chat.js';
-import {LLMError} from '../../src/provider.js';
 import {
   GoogleMessageConverter,
   GoogleProvider,
@@ -774,7 +774,7 @@ describe('GoogleProvider', () => {
       .chatCompletionsCreate('gemini-test', [{role: 'user', content: 'Hi'}])
       .catch((error: unknown) => error);
 
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: 'The Google request failed: Quota exceeded.',
       provider: 'google',
@@ -873,7 +873,7 @@ describe('GoogleProvider', () => {
     expect(deltas).toEqual([
       {role: 'assistant', reasoning_content: 'Use the tool.'},
     ]);
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: 'The Google request failed: Internal error.',
       provider: 'google',
@@ -911,13 +911,13 @@ describe('GoogleProvider', () => {
     },
   );
 
-  it('throws an LLMError without an API key', () => {
+  it('throws a GenAIError without an API key', () => {
     stubGoogleEnv();
     // The SDK warns about the missing key before the provider throws.
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
     expect(() => new GoogleProvider()).toThrow(
-      new LLMError(
+      new GenAIError(
         'No Google API key: set apiKey in the provider config or the ' +
           'GOOGLE_API_KEY environment variable.',
         {provider: 'google'},
@@ -946,7 +946,7 @@ describe('GoogleProvider', () => {
       }
     })();
 
-    expect(error).toBeInstanceOf(LLMError);
+    expect(error).toBeInstanceOf(GenAIError);
     expect(error).toMatchObject({
       message: expect.stringMatching(
         /^Could not create the Google client: /,

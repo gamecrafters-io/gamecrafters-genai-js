@@ -1,6 +1,6 @@
 import {OpenAIError} from 'openai';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {LLMError} from '../../src/provider.js';
+import {GenAIError} from '../../src/errors.js';
 import {DeepSeekProvider} from '../../src/providers/deepseek.js';
 
 const COMPLETION = {
@@ -63,7 +63,7 @@ describe('DeepSeekProvider', () => {
     vi.stubEnv('OPENAI_API_KEY', 'openai-key');
 
     expect(() => new DeepSeekProvider()).toThrow(
-      new LLMError(
+      new GenAIError(
         'No DeepSeek API key: set apiKey in the provider config or the ' +
           'DEEPSEEK_API_KEY environment variable.',
         {provider: 'deepseek'},

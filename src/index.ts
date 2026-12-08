@@ -40,6 +40,8 @@
 
 export {Client} from './client.js';
 export type {Chat, Completions, ProviderConfigs} from './client.js';
+export {GenAIError} from './errors.js';
+export type {GenAIErrorOptions} from './errors.js';
 export type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -66,9 +68,8 @@ export type {
   TextContentPart,
   ToolChoice,
 } from './framework/index.js';
-export {LLMError, Provider, ProviderFactory} from './provider.js';
+export {Provider, ProviderFactory} from './provider.js';
 export type {
-  LLMErrorOptions,
   ProviderClass,
   ProviderConfig,
   ProviderLoader,

@@ -1,5 +1,6 @@
 import {expect, expectTypeOf, it, vi} from 'vitest';
 import type * as client from '../../src/client.js';
+import type * as errors from '../../src/errors.js';
 import type * as chat from '../../src/framework/chat.js';
 import type * as genai from '../../src/index.js';
 import type * as provider from '../../src/provider.js';
@@ -24,12 +25,13 @@ it('imports without loading any provider SDK', async () => {
 it('exports the public classes and functions', async () => {
   const index = await import('../../src/index.js');
   const clientModule = await import('../../src/client.js');
+  const errorsModule = await import('../../src/errors.js');
   const providerModule = await import('../../src/provider.js');
   const toolsModule = await import('../../src/utilities/tools.js');
 
   expect(Object.keys(index).sort()).toEqual([
     'Client',
-    'LLMError',
+    'GenAIError',
     'Provider',
     'ProviderFactory',
     'Tool',
@@ -37,7 +39,7 @@ it('exports the public classes and functions', async () => {
     'tool',
   ]);
   expect(index.Client).toBe(clientModule.Client);
-  expect(index.LLMError).toBe(providerModule.LLMError);
+  expect(index.GenAIError).toBe(errorsModule.GenAIError);
   expect(index.Provider).toBe(providerModule.Provider);
   expect(index.ProviderFactory).toBe(providerModule.ProviderFactory);
   expect(index.Tool).toBe(toolsModule.Tool);
@@ -49,7 +51,7 @@ it('exports the public types', () => {
   expectTypeOf<genai.Chat>().toEqualTypeOf<client.Chat>();
   expectTypeOf<genai.Completions>().toEqualTypeOf<client.Completions>();
   expectTypeOf<genai.ProviderConfigs>().toEqualTypeOf<client.ProviderConfigs>();
-  expectTypeOf<genai.LLMErrorOptions>().toEqualTypeOf<provider.LLMErrorOptions>();
+  expectTypeOf<genai.GenAIErrorOptions>().toEqualTypeOf<errors.GenAIErrorOptions>();
   expectTypeOf<genai.ProviderClass>().toEqualTypeOf<provider.ProviderClass>();
   expectTypeOf<genai.ProviderConfig>().toEqualTypeOf<provider.ProviderConfig>();
   expectTypeOf<genai.ProviderLoader>().toEqualTypeOf<provider.ProviderLoader>();

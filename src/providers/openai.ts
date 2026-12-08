@@ -17,6 +17,7 @@
  */
 
 import {OpenAI, OpenAIError, type ClientOptions} from 'openai';
+import {clientCreationError, requestError} from '../errors.js';
 import type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -25,7 +26,7 @@ import type {
   RequestOptions,
 } from '../framework/chat.js';
 import {OpenAICompliantMessageConverter} from '../framework/converter.js';
-import {LLMError, Provider} from '../provider.js';
+import {Provider} from '../provider.js';
 
 /**
  * The configuration of an OpenAI provider: the options of the SDK client,
@@ -41,7 +42,7 @@ export class OpenAIProvider extends Provider {
   readonly converter = new OpenAICompliantMessageConverter();
 
   /**
-   * Creates the SDK client. Throws an `LLMError` if the SDK rejects the
+   * Creates the SDK client. Throws a `GenAIError` if the SDK rejects the
    * configuration, such as when no API key is set.
    */
   constructor(config: OpenAIProviderConfig = {}) {
@@ -53,10 +54,7 @@ export class OpenAIProvider extends Provider {
       });
     } catch (error) {
       if (error instanceof OpenAIError) {
-        throw new LLMError(
-          `Could not create the ${this.providerName} client: ${error.message}`,
-          {provider: this.providerKey, cause: error},
-        );
+        throw clientCreationError(this.providerName, this.providerKey, error);
       }
       throw error;
     }
@@ -87,7 +85,7 @@ export class OpenAIProvider extends Provider {
       );
     } catch (error) {
       if (error instanceof OpenAIError) {
-        throw this.requestError(error);
+        throw requestError(this.providerName, this.providerKey, error);
       }
       throw error;
     }
@@ -111,7 +109,7 @@ export class OpenAIProvider extends Provider {
       }
     } catch (error) {
       if (error instanceof OpenAIError) {
-        throw this.requestError(error);
+        throw requestError(this.providerName, this.providerKey, error);
       }
       throw error;
     }
@@ -130,13 +128,5 @@ export class OpenAIProvider extends Provider {
       model,
       messages: this.converter.convertRequest(messages),
     } as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming;
-  }
-
-  /** Returns the error to throw for a failed SDK request. */
-  private requestError(error: OpenAIError): LLMError {
-    return new LLMError(
-      `The ${this.providerName} request failed: ${error.message}`,
-      {provider: this.providerKey, cause: error},
-    );
   }
 }

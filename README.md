@@ -154,7 +154,7 @@ configuration takes precedence over the environment variable.
 
 `client.configure` takes the same object later; a provider that was already
 created is created again, with the new configuration, by its next request. A
-request rejects with an `LLMError` when the provider's SDK is not installed,
+request rejects with a `GenAIError` when the provider's SDK is not installed,
 saying what to install, or when the provider fails.
 
 ### Streaming

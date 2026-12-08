@@ -193,7 +193,7 @@ export class Completions {
    * of a supported provider, if the tools are invalid, if `max_turns` comes
    * with a function tool that is a definition without a function, or if the
    * tool loop gets a call that it cannot run; with a `RangeError` if
-   * `max_turns` is not a positive integer; and with an `LLMError` if the
+   * `max_turns` is not a positive integer; and with a `GenAIError` if the
    * provider's SDK is not installed or the provider fails to create the
    * completion. The error of a tool function that fails passes through.
    *
