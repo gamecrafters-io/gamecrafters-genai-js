@@ -134,8 +134,8 @@ const IMAGE_MEDIA_TYPES: ReadonlyMap<string, string> = new Map([
 ]);
 
 /**
- * The configuration of a Gemini provider: the options of the SDK client, such
- * as `apiKey` and `httpOptions`, and a `baseURL`.
+ * The configuration of a Gemini provider: a `baseURL`, and the options of the
+ * SDK client, such as `apiKey` and `httpOptions`.
  */
 export interface GeminiProviderConfig extends GoogleGenAIOptions {
   /**

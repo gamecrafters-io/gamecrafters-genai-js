@@ -29,7 +29,7 @@ import {LLMError, Provider} from '../provider.js';
 
 /**
  * The configuration of an OpenAI provider: the options of the SDK client,
- * such as `apiKey`, `baseURL`, `timeout`, and `maxRetries`.
+ * such as `baseURL`, `apiKey`, `timeout`, and `maxRetries`.
  */
 export type OpenAIProviderConfig = ClientOptions;
 

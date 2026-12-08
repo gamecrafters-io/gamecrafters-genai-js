@@ -36,8 +36,8 @@ export class DeepSeekProvider extends OpenAIProvider {
    * Creates the SDK client for the DeepSeek API. Throws an `LLMError` if
    * neither `apiKey` nor `DEEPSEEK_API_KEY` is set.
    *
-   * @param config Options of the SDK client, such as `apiKey` and `timeout`.
-   *     `baseURL` defaults to the DeepSeek API.
+   * @param config Options of the SDK client, such as `baseURL`, which
+   *     defaults to the DeepSeek API, `apiKey`, and `timeout`.
    */
   constructor(config: OpenAIProviderConfig = {}) {
     const apiKey = config.apiKey ?? process.env[API_KEY_VARIABLE];

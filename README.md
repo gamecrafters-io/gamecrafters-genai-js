@@ -140,10 +140,10 @@ that serves the provider's API, set its `baseURL`:
 
 ```typescript
 const client = new Client({
-  openai: {apiKey: openaiApiKey, baseURL: 'https://gateway.example.com/v1'},
+  openai: {baseURL: 'https://gateway.example.com/v1', apiKey: openaiApiKey},
   anthropic: {
-    apiKey: anthropicApiKey,
     baseURL: 'https://gateway.example.com/anthropic',
+    apiKey: anthropicApiKey,
   },
 });
 ```

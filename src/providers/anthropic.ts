@@ -71,7 +71,7 @@ const TOOL_CHOICES: ReadonlyMap<string, string> = new Map([
 
 /**
  * The configuration of an Anthropic provider: the options of the SDK client,
- * such as `apiKey`, `baseURL`, `timeout`, and `maxRetries`.
+ * such as `baseURL`, `apiKey`, `timeout`, and `maxRetries`.
  */
 export type AnthropicProviderConfig = ClientOptions;
 

@@ -63,10 +63,10 @@ export class Client {
    * provider.
    *
    * @param providerConfigs The configuration of each provider, by provider
-   *     key, such as `{openai: {apiKey}}`. Every built-in provider takes an
-   *     `apiKey` and a `baseURL`, the server to send its requests to in place
-   *     of the provider's API. A provider without an entry gets an empty
-   *     configuration, and then usually reads its API key from the
+   *     key, such as `{openai: {apiKey}}`. Every built-in provider takes a
+   *     `baseURL`, the server to send its requests to in place of the
+   *     provider's API, and an `apiKey`. A provider without an entry gets an
+   *     empty configuration, and then usually reads its API key from the
    *     environment.
    */
   constructor(providerConfigs: ProviderConfigs = {}) {
