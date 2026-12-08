@@ -8,15 +8,17 @@
     Gemini, in the OpenAI format, with functions as tools.
   </p>
 
-[![Node.js][node-shield]](#prerequisites)
+[![npm][npm-shield]][npm-url]
+[![Node.js][node-shield]][npm-url]
 [![Issues][issues-shield]][issues-url]
+[![License][license-shield]][npm-url]
 
   <p>
     <a href="#usage">Usage</a>
     &middot;
-    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new?labels=bug">Report a bug</a>
+    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new">Report a bug</a>
     &middot;
-    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new?labels=enhancement">Suggest a feature</a>
+    <a href="https://github.com/gamecrafters-io/gamecrafters-genai-js/issues/new">Suggest a feature</a>
   </p>
 </div>
 
@@ -98,30 +100,15 @@ Key features:
 
 ### Installation
 
-The package is not on npm yet, so build it from this repository and install
-the packed tarball.
-
-1. Clone the repository, then build and pack the package.
-
-   ```sh
-   git clone https://github.com/gamecrafters-io/gamecrafters-genai-js.git
-   cd gamecrafters-genai-js
-   npm install
-   npm run build
-   npm pack
-   ```
-
-   `npm pack` writes the tarball, `gamecrafters-genai-0.0.1.tgz`.
-
-2. In your project, install the tarball, Zod to describe tool arguments, and
-   the SDK of each provider you use: `openai` for OpenAI and DeepSeek,
-   `@anthropic-ai/sdk` for Anthropic, and `@google/genai` for Gemini.
+1. Install the package, Zod to describe tool arguments, and the SDK of each
+   provider you use: `openai` for OpenAI and DeepSeek, `@anthropic-ai/sdk` for
+   Anthropic, and `@google/genai` for Gemini.
 
    ```sh
-   npm install path/to/gamecrafters-genai-js/gamecrafters-genai-0.0.1.tgz zod openai
+   npm install @gamecrafters/genai zod openai
    ```
 
-3. Set the API keys of your providers in the environment.
+2. Set the API keys of your providers in the environment.
 
    ```dotenv
    OPENAI_API_KEY=your_openai_api_key
@@ -280,8 +267,6 @@ as `local:<model>`.
 
 ## Roadmap
 
-- [ ] Publish the package on npm.
-
 Track planned work and known problems in the [issue tracker][issues-url].
 
 [Back to top](#readme-top)
@@ -313,10 +298,13 @@ GameCrafters: [support@gamecrafters.io](mailto:support@gamecrafters.io)
 
 ## License
 
-The project has no license yet.
+This project is licensed under the MIT License.
 
 [Back to top](#readme-top)
 
-[node-shield]: https://img.shields.io/badge/node-%3E%3D26-brightgreen.svg?style=for-the-badge
+[npm-shield]: https://img.shields.io/npm/v/@gamecrafters/genai.svg?style=for-the-badge
+[npm-url]: https://www.npmjs.com/package/@gamecrafters/genai
+[node-shield]: https://img.shields.io/node/v/@gamecrafters/genai.svg?style=for-the-badge
 [issues-shield]: https://img.shields.io/github/issues/gamecrafters-io/gamecrafters-genai-js.svg?style=for-the-badge
 [issues-url]: https://github.com/gamecrafters-io/gamecrafters-genai-js/issues
+[license-shield]: https://img.shields.io/npm/l/@gamecrafters/genai.svg?style=for-the-badge
