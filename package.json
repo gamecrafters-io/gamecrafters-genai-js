@@ -1,6 +1,6 @@
 {
   "name": "@gamecrafters/genai",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Unified multi-provider LLM access and function tool execution.",
   "license": "MIT",
   "author": "GameCrafters",
