@@ -21,6 +21,13 @@ const COMPLETION = {
   ],
 } as const;
 
+const RATING_SCHEMA = {
+  type: 'object',
+  properties: {score: {type: 'integer'}},
+  required: ['score'],
+  additionalProperties: false,
+};
+
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -109,6 +116,73 @@ describe('DeepSeekProvider', () => {
       'The tool said so.',
     );
   });
+
+  it('asks for a JSON object that matches the schema', async () => {
+    const provider = new DeepSeekProvider({apiKey: 'test-key'});
+    const create = vi
+      .spyOn(provider.client.chat.completions, 'create')
+      .mockImplementation(() => Promise.resolve(COMPLETION) as never);
+    const messages = [{role: 'user', content: 'Rate the answer.'}] as const;
+
+    await provider.chatCompletionsCreate('deepseek-test', messages, {
+      response_format: {
+        type: 'json_schema',
+        json_schema: {name: 'rating', schema: RATING_SCHEMA, strict: true},
+      },
+    });
+
+    const request = create.mock.calls[0]?.[0];
+    expect(request?.response_format).toStrictEqual({type: 'json_object'});
+    expect(request?.messages).toStrictEqual([
+      {role: 'user', content: 'Rate the answer.'},
+      {
+        role: 'system',
+        content:
+          'Reply with a JSON object that matches this JSON schema, rather ' +
+          `than the schema itself: ${JSON.stringify(RATING_SCHEMA)}`,
+      },
+    ]);
+    expect(messages).toHaveLength(1);
+  });
+
+  it('asks for a JSON object without a schema', async () => {
+    const provider = new DeepSeekProvider({apiKey: 'test-key'});
+    const create = vi
+      .spyOn(provider.client.chat.completions, 'create')
+      .mockImplementation(() => Promise.resolve(COMPLETION) as never);
+
+    await provider.chatCompletionsCreate('deepseek-test', [], {
+      response_format: {type: 'json_schema', json_schema: {name: 'a'}},
+    });
+
+    const request = create.mock.calls[0]?.[0];
+    expect(request?.response_format).toStrictEqual({type: 'json_object'});
+    expect(request?.messages).toStrictEqual([
+      {role: 'system', content: 'Reply with a JSON object.'},
+    ]);
+  });
+
+  it.each([{type: 'json_object'}, {type: 'text'}] as const)(
+    'sends the response format %o as it is',
+    async (responseFormat) => {
+      const provider = new DeepSeekProvider({apiKey: 'test-key'});
+      const create = vi
+        .spyOn(provider.client.chat.completions, 'create')
+        .mockImplementation(() => Promise.resolve(COMPLETION) as never);
+
+      await provider.chatCompletionsCreate(
+        'deepseek-test',
+        [{role: 'user', content: 'Reply in JSON.'}],
+        {response_format: responseFormat},
+      );
+
+      const request = create.mock.calls[0]?.[0];
+      expect(request?.response_format).toBe(responseFormat);
+      expect(request?.messages).toStrictEqual([
+        {role: 'user', content: 'Reply in JSON.'},
+      ]);
+    },
+  );
 
   it('names DeepSeek in its errors', async () => {
     const provider = new DeepSeekProvider({apiKey: 'test-key'});

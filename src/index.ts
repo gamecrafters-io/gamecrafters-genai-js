@@ -36,6 +36,9 @@
  *   max_turns: 3,
  * });
  * ```
+ *
+ * A request's `response_format`, such as one that `responseFormat` makes of a
+ * Zod schema, asks the model for an answer in JSON that matches a schema.
  */
 
 export {Client} from './client.js';
@@ -63,6 +66,10 @@ export type {
   PromptTokensDetails,
   ProviderRequestParams,
   RequestOptions,
+  ResponseFormat,
+  ResponseFormatJsonObject,
+  ResponseFormatJsonSchema,
+  ResponseFormatText,
   Role,
   StreamChoice,
   TextContentPart,
@@ -74,5 +81,5 @@ export type {
   ProviderConfig,
   ProviderLoader,
 } from './provider.js';
-export {Tool, Tools, tool} from './utilities/index.js';
-export type {ToolOptions} from './utilities/index.js';
+export {Tool, Tools, responseFormat, tool} from './utilities/index.js';
+export type {ResponseFormatOptions, ToolOptions} from './utilities/index.js';

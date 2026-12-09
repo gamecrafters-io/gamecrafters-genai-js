@@ -120,6 +120,30 @@ describe('OpenAIProvider', () => {
     expect(completion).not.toBe(COMPLETION);
   });
 
+  it('sends the response format as it is', async () => {
+    const provider = newProvider();
+    const create = mockCreate(provider, COMPLETION);
+    const responseFormat = {
+      type: 'json_schema',
+      json_schema: {
+        name: 'answer',
+        schema: {
+          type: 'object',
+          properties: {text: {type: 'string'}},
+          required: ['text'],
+          additionalProperties: false,
+        },
+        strict: true,
+      },
+    } as const;
+
+    await provider.chatCompletionsCreate('gpt-test', [], {
+      response_format: responseFormat,
+    });
+
+    expect(create.mock.calls[0]?.[0].response_format).toBe(responseFormat);
+  });
+
   it('wraps SDK errors', async () => {
     const provider = newProvider();
     const failure = new APIConnectionError({message: 'Connection error.'});

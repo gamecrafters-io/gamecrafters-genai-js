@@ -19,6 +19,7 @@ in the OpenAI format, with functions as tools.
     - [Providers](#providers)
     - [Streaming](#streaming)
     - [Tools](#tools)
+    - [Structured outputs](#structured-outputs)
     - [Custom providers](#custom-providers)
 4.  [Roadmap](#roadmap)
 5.  [Contributing](#contributing)
@@ -53,6 +54,8 @@ Key features:
   JSON Schema, and each call is validated and given its defaults.
 - An automatic tool loop: given `max_turns`, a request runs the tool calls that
   the model makes and sends back the results until the model answers.
+- Structured outputs: `response_format` asks for an answer in JSON that matches
+  a Zod schema or a JSON Schema, in the form that each provider takes.
 - The model's reasoning, where the provider returns it, in the message's
   `reasoning_content`.
 - Providers of your own, registered by key.
@@ -76,9 +79,9 @@ Key features:
 
 ### Installation
 
-1.  Install the package, Zod to describe tool arguments, and the SDK of each
-    provider you use: `openai` for OpenAI and DeepSeek, `@anthropic-ai/sdk` for
-    Anthropic, and `@google/genai` for Google.
+1.  Install the package, Zod to describe tool arguments and structured outputs,
+    and the SDK of each provider you use: `openai` for OpenAI and DeepSeek,
+    `@anthropic-ai/sdk` for Anthropic, and `@google/genai` for Google.
 
     ```sh
     npm install @gamecrafters/genai zod openai
@@ -235,6 +238,54 @@ runs the calls concurrently and returns a tool message for each, with the
 function's result as JSON. Send `messages` again for the model's answer. A
 request's `tools` can also hold tool definitions in the OpenAI format, but only
 without `max_turns`, and you run their calls yourself.
+
+### Structured outputs
+
+`response_format` asks the model to answer in JSON. `responseFormat` makes a
+response format of a Zod object schema, for an answer that matches the schema,
+and the message's content parses with the schema:
+
+```typescript
+import * as z from 'zod';
+import {responseFormat} from '@gamecrafters/genai';
+
+const capital = z.object({country: z.string(), city: z.string()});
+
+const response = await client.chat.completions.create({
+  model: 'openai/gpt-5-mini',
+  messages: [{role: 'user', content: 'What is the capital of France?'}],
+  response_format: responseFormat({name: 'capital', schema: capital}),
+});
+const answer = capital.parse(
+  JSON.parse(response.choices[0]?.message.content ?? ''),
+);
+console.log(answer.city);
+```
+
+`responseFormat` gives a `json_schema` response format in the OpenAI format,
+with the schema as JSON Schema in the strict form of OpenAI's structured
+outputs: every property is required, even an optional one, and objects take no
+other properties. A nullable property lets the model answer `null`. A schema
+that JSON Schema cannot describe, such as a `z.date()`, throws a `TypeError`.
+
+`response_format` also takes a response format in the OpenAI format, such as
+`{type: 'json_object'}` for any JSON object, or a `json_schema` format with a
+schema that you write. Each provider takes it in its own way:
+
+- OpenAI takes it as is.
+- DeepSeek takes JSON objects but no schema, so a `json_schema` format becomes
+  `{type: 'json_object'}`, and its schema goes to the model in a system message
+  after the conversation. The model follows the schema, but the API does not
+  enforce it.
+- Anthropic takes the schema of a `json_schema` format as its output format,
+  with the keywords that it does not support, such as `minimum`, moved into
+  descriptions. Anthropic has no JSON output without a schema, so a
+  `json_object` format throws a `TypeError`.
+- Google answers with the `application/json` media type, and the schema of a
+  `json_schema` format becomes the response JSON schema.
+
+The answer may still not parse, such as when it reaches `max_tokens`, which
+makes the choice's `finish_reason` `'length'`.
 
 ### Custom providers
 

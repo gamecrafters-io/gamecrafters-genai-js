@@ -6,6 +6,10 @@
  * a request has tools, DeepSeek needs that reasoning back in the assistant
  * messages of later requests, so this provider keeps it in requests.
  *
+ * DeepSeek's JSON output takes the `response_format` `{type: 'json_object'}`
+ * but no JSON schema, so a `json_schema` format becomes a `json_object` one,
+ * and a system message after the conversation gives the model the schema.
+ *
  * ```ts
  * const client = new Client({deepseek: {apiKey: deepseekApiKey}});
  * const response = await client.chat.completions.create({
@@ -20,7 +24,9 @@
  * they are.
  */
 
+import type {OpenAI} from 'openai';
 import {GenAIError} from '../errors.js';
+import type {Message, ProviderRequestParams} from '../framework/chat.js';
 import {OpenAICompliantMessageConverter} from '../framework/converter.js';
 import {OpenAIProvider, type OpenAIProviderConfig} from './openai.js';
 
@@ -67,4 +73,47 @@ export class DeepSeekProvider extends OpenAIProvider {
   protected override get providerKey(): string {
     return 'deepseek';
   }
+
+  /**
+   * Returns the body of a request, apart from `stream`. A `json_schema`
+   * response format becomes `{type: 'json_object'}`, and its schema goes to
+   * the model in a system message after the conversation.
+   */
+  protected override requestBody(
+    model: string,
+    messages: readonly Message[],
+    params: ProviderRequestParams,
+  ): OpenAI.Chat.ChatCompletionCreateParamsNonStreaming {
+    const body = super.requestBody(model, messages, params);
+    const responseFormat = params.response_format;
+    if (responseFormat?.type !== 'json_schema') {
+      return body;
+    }
+    return {
+      ...body,
+      response_format: {type: 'json_object'},
+      messages: [
+        ...body.messages,
+        {
+          role: 'system',
+          content: jsonInstruction(responseFormat.json_schema?.schema),
+        },
+      ],
+    };
+  }
+}
+
+/**
+ * Returns the instruction to answer in JSON that matches `schema`. DeepSeek's
+ * JSON output needs the word "JSON" in the prompt, and the model a
+ * description of the object to write.
+ */
+function jsonInstruction(schema: Record<string, unknown> | undefined): string {
+  if (schema == null) {
+    return 'Reply with a JSON object.';
+  }
+  return (
+    'Reply with a JSON object that matches this JSON schema, rather than ' +
+    `the schema itself: ${JSON.stringify(schema)}`
+  );
 }

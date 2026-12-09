@@ -18,6 +18,9 @@
  *   current turn without their signatures.
  * - Tool parameter schemas lose the JSON Schema keywords outside Gemini's
  *   schema subset, such as `additionalProperties` and `$schema`.
+ * - A `json_object` or `json_schema` `response_format` asks for JSON with the
+ *   `application/json` response media type, and the schema of a `json_schema`
+ *   one becomes the response JSON schema, which takes JSON Schema as it is.
  *
  * ```ts
  * const client = new Client({google: {apiKey: googleApiKey}});
@@ -67,6 +70,7 @@ import type {
   Message,
   ProviderRequestParams,
   RequestOptions,
+  ResponseFormat,
   Role,
   ToolChoice,
 } from '../framework/chat.js';
@@ -246,12 +250,14 @@ export class GoogleMessageConverter {
    * Converts OpenAI request parameters into a generation config.
    *
    * `max_completion_tokens` and `max_tokens` become `maxOutputTokens`, `stop`
-   * becomes `stopSequences`, and `tools` and `tool_choice` take the Gemini
-   * format. Parameters that are null are left out, and the others pass
-   * through as fields of `GenerateContentConfig`, such as `temperature` or
-   * `thinkingConfig`, with snake_case names becoming camelCase; the SDK leaves
-   * out the fields that `GenerateContentConfig` does not define. Throws a
-   * `TypeError` if `tool_choice` has an unsupported value.
+   * becomes `stopSequences`, `tools` and `tool_choice` take the Gemini format,
+   * and `response_format` becomes `responseMimeType` and
+   * `responseJsonSchema`, unless the parameters give them. Parameters that
+   * are null are left out, and the others pass through as fields of
+   * `GenerateContentConfig`, such as `temperature` or `thinkingConfig`, with
+   * snake_case names becoming camelCase; the SDK leaves out the fields that
+   * `GenerateContentConfig` does not define. Throws a `TypeError` if
+   * `tool_choice` or `response_format` has an unsupported value.
    *
    * @param params The request parameters in the OpenAI format.
    * @return A new generation config.
@@ -263,6 +269,7 @@ export class GoogleMessageConverter {
       stop,
       tools,
       tool_choice: toolChoice,
+      response_format: responseFormat,
       ...others
     } = params;
     const config: Record<string, unknown> = {};
@@ -285,6 +292,13 @@ export class GoogleMessageConverter {
       config.toolConfig = {
         functionCallingConfig: functionCallingConfig(toolChoice),
       };
+    }
+    if (responseFormat != null) {
+      for (const [key, value] of Object.entries(
+        responseConfig(responseFormat),
+      )) {
+        config[key] ??= value;
+      }
     }
     // The other parameters pass through as they are, for the API to check.
     return config;
@@ -679,6 +693,37 @@ function functionCallingConfig(toolChoice: ToolChoice): FunctionCallingConfig {
     `Unsupported tool_choice ${JSON.stringify(toolChoice)}; expected ` +
       '"auto", "required", "none", or a function.',
   );
+}
+
+/**
+ * Returns the generation config fields of an OpenAI `response_format`: the
+ * JSON media type for a `json_object` or `json_schema` format, with the
+ * schema of a `json_schema` one as the response JSON schema, and no fields
+ * for a `text` one, which is the default. Throws a `TypeError` for a format
+ * of another type.
+ */
+function responseConfig(
+  responseFormat: ResponseFormat,
+): Pick<GenerateContentConfig, 'responseMimeType' | 'responseJsonSchema'> {
+  switch (responseFormat.type) {
+    case 'text':
+      return {};
+    case 'json_object':
+      return {responseMimeType: 'application/json'};
+    case 'json_schema': {
+      const schema = responseFormat.json_schema?.schema;
+      return {
+        responseMimeType: 'application/json',
+        ...(schema == null ? {} : {responseJsonSchema: schema}),
+      };
+    }
+    default:
+      throw new TypeError(
+        'Unsupported response_format type ' +
+          `${JSON.stringify((responseFormat as {type: unknown}).type)} for ` +
+          'Google; expected "text", "json_object", or "json_schema".',
+      );
+  }
 }
 
 /** Returns a Gemini candidate as a canonical choice. */

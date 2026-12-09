@@ -4,6 +4,7 @@ import type * as errors from '../../src/errors.js';
 import type * as chat from '../../src/framework/chat.js';
 import type * as genai from '../../src/index.js';
 import type * as provider from '../../src/provider.js';
+import type * as structuredOutput from '../../src/utilities/structured_output.js';
 import type * as tooling from '../../src/utilities/tooling.js';
 
 // Stands in for an install without the optional provider SDKs: loading any of
@@ -27,6 +28,8 @@ it('exports the public classes and functions', async () => {
   const clientModule = await import('../../src/client.js');
   const errorsModule = await import('../../src/errors.js');
   const providerModule = await import('../../src/provider.js');
+  const structuredOutputModule =
+    await import('../../src/utilities/structured_output.js');
   const toolingModule = await import('../../src/utilities/tooling.js');
 
   expect(Object.keys(index).sort()).toEqual([
@@ -36,6 +39,7 @@ it('exports the public classes and functions', async () => {
     'ProviderFactory',
     'Tool',
     'Tools',
+    'responseFormat',
     'tool',
   ]);
   expect(index.Client).toBe(clientModule.Client);
@@ -44,6 +48,7 @@ it('exports the public classes and functions', async () => {
   expect(index.ProviderFactory).toBe(providerModule.ProviderFactory);
   expect(index.Tool).toBe(toolingModule.Tool);
   expect(index.Tools).toBe(toolingModule.Tools);
+  expect(index.responseFormat).toBe(structuredOutputModule.responseFormat);
   expect(index.tool).toBe(toolingModule.tool);
 });
 
@@ -75,9 +80,14 @@ it('exports the public types', () => {
   expectTypeOf<genai.PromptTokensDetails>().toEqualTypeOf<chat.PromptTokensDetails>();
   expectTypeOf<genai.ProviderRequestParams>().toEqualTypeOf<chat.ProviderRequestParams>();
   expectTypeOf<genai.RequestOptions>().toEqualTypeOf<chat.RequestOptions>();
+  expectTypeOf<genai.ResponseFormat>().toEqualTypeOf<chat.ResponseFormat>();
+  expectTypeOf<genai.ResponseFormatJsonObject>().toEqualTypeOf<chat.ResponseFormatJsonObject>();
+  expectTypeOf<genai.ResponseFormatJsonSchema>().toEqualTypeOf<chat.ResponseFormatJsonSchema>();
+  expectTypeOf<genai.ResponseFormatText>().toEqualTypeOf<chat.ResponseFormatText>();
   expectTypeOf<genai.Role>().toEqualTypeOf<chat.Role>();
   expectTypeOf<genai.StreamChoice>().toEqualTypeOf<chat.StreamChoice>();
   expectTypeOf<genai.TextContentPart>().toEqualTypeOf<chat.TextContentPart>();
   expectTypeOf<genai.ToolChoice>().toEqualTypeOf<chat.ToolChoice>();
+  expectTypeOf<genai.ResponseFormatOptions>().toEqualTypeOf<structuredOutput.ResponseFormatOptions>();
   expectTypeOf<genai.ToolOptions>().toEqualTypeOf<tooling.ToolOptions>();
 });

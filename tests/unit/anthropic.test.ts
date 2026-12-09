@@ -394,6 +394,93 @@ describe('AnthropicMessageConverter', () => {
     );
   });
 
+  it('makes a json_schema response format the output format', () => {
+    const schema = {
+      type: 'object',
+      properties: {
+        score: {type: 'integer', minimum: 1, maximum: 5},
+        reason: {type: 'string', description: 'Why.'},
+      },
+      required: ['score', 'reason'],
+      additionalProperties: false,
+    };
+
+    const request = converter.convertParameters({
+      response_format: {
+        type: 'json_schema',
+        json_schema: {name: 'rating', schema, strict: true},
+      },
+      output_config: {effort: 'low'},
+    });
+
+    expect(request).toStrictEqual({
+      max_tokens: 4096,
+      output_config: {
+        effort: 'low',
+        format: {
+          type: 'json_schema',
+          schema: {
+            type: 'object',
+            properties: {
+              score: {
+                type: 'integer',
+                description: '{minimum: 1, maximum: 5}',
+              },
+              reason: {type: 'string', description: 'Why.'},
+            },
+            additionalProperties: false,
+            required: ['score', 'reason'],
+          },
+        },
+      },
+    });
+    expect(schema.properties.score).not.toHaveProperty('description');
+  });
+
+  it('keeps the format of output_config', () => {
+    const format = {type: 'json_schema', schema: {type: 'string'}};
+
+    const request = converter.convertParameters({
+      response_format: {
+        type: 'json_schema',
+        json_schema: {name: 'a', schema: {type: 'integer'}},
+      },
+      output_config: {format},
+    });
+
+    expect(request.output_config).toStrictEqual({format});
+  });
+
+  it('leaves out a text response format', () => {
+    expect(
+      converter.convertParameters({response_format: {type: 'text'}}),
+    ).toStrictEqual({max_tokens: 4096});
+  });
+
+  it.each([
+    [
+      {type: 'json_object'},
+      'Unsupported response_format type "json_object" for Anthropic; ' +
+        'expected "text" or "json_schema".',
+    ],
+    [
+      {type: 'json_schema', json_schema: {name: 'a'}},
+      'A json_schema response_format needs a schema for Anthropic.',
+    ],
+    [
+      {
+        type: 'json_schema',
+        json_schema: {name: 'a', schema: {description: 'Anything.'}},
+      },
+      'Cannot convert the response_format schema for Anthropic: JSON schema ' +
+        'must have a type defined if anyOf/oneOf/allOf/enum/const are not used',
+    ],
+  ] as const)('rejects the response format %o', (responseFormat, message) => {
+    expect(() =>
+      converter.convertParameters({response_format: responseFormat}),
+    ).toThrow(new TypeError(message));
+  });
+
   it('returns the text, reasoning, and parallel tool calls', () => {
     expect(converter.convertResponse(RESPONSE)).toStrictEqual({
       id: 'msg_1',
@@ -522,6 +609,30 @@ describe('AnthropicProvider', () => {
       {signal},
     );
     expect(completion.choices[0]?.message.content).toBe('Checking both.');
+  });
+
+  it('sends the response format as the output format', async () => {
+    const provider = newProvider();
+    const create = vi
+      .spyOn(provider.client.messages, 'create')
+      .mockImplementation(() => Promise.resolve(RESPONSE) as never);
+
+    await provider.chatCompletionsCreate(
+      'claude-test',
+      [{role: 'user', content: 'Name a city.'}],
+      {
+        response_format: {
+          type: 'json_schema',
+          json_schema: {name: 'city', schema: {type: 'string'}},
+        },
+      },
+    );
+
+    const request = create.mock.calls[0]?.[0];
+    expect(request?.output_config).toStrictEqual({
+      format: {type: 'json_schema', schema: {type: 'string'}},
+    });
+    expect(request).not.toHaveProperty('response_format');
   });
 
   it('wraps SDK errors', async () => {

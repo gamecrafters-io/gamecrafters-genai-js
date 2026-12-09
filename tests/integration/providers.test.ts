@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it} from 'vitest';
 import * as z from 'zod';
-import {Client, tool} from '../../src/index.js';
+import {Client, responseFormat, tool} from '../../src/index.js';
 import type {ChatCompletionTool, Message} from '../../src/index.js';
 
 // A provider's live tests run only when one of its API key variables is set.
@@ -120,6 +120,21 @@ describe.each(PROVIDERS)(
 
       const answer = final.choices[0]?.message.content?.toLowerCase() ?? '';
       expect(answer).toMatch(/21|sunny/);
+    });
+
+    it('answers in the response format', async () => {
+      const capital = z.object({country: z.string(), city: z.string()});
+
+      const response = await new Client().chat.completions.create({
+        model,
+        messages: [{role: 'user', content: 'What is the capital of France?'}],
+        response_format: responseFormat({name: 'capital', schema: capital}),
+      });
+
+      const answer = capital.parse(
+        JSON.parse(response.choices[0]?.message.content ?? ''),
+      );
+      expect(answer.city.toLowerCase()).toContain('paris');
     });
 
     it('runs the tool loop', async () => {

@@ -116,7 +116,7 @@ export class OpenAIProvider extends Provider {
   }
 
   /** Returns the body of a request, apart from `stream`. */
-  private requestBody(
+  protected requestBody(
     model: string,
     messages: readonly Message[],
     params: ProviderRequestParams,

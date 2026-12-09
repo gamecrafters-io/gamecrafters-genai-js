@@ -25,6 +25,7 @@ import {
   type ProviderClass,
   type ProviderLoader,
 } from '../../src/provider.js';
+import {responseFormat} from '../../src/utilities/structured_output.js';
 import {Tool, tool} from '../../src/utilities/tooling.js';
 
 interface Call {
@@ -442,6 +443,21 @@ describe('Completions', () => {
     await Array.fromAsync(stream);
 
     expect(instances[0]?.calls[0]?.params).toEqual({tools: [add.toJSON()]});
+  });
+
+  it('sends the response format to the provider', async () => {
+    const format = responseFormat({
+      name: 'rating',
+      schema: z.object({score: z.number()}),
+    });
+
+    await new Client().chat.completions.create({
+      model: 'fake/m',
+      messages: [],
+      response_format: format,
+    });
+
+    expect(instances[0]?.calls[0]?.params).toEqual({response_format: format});
   });
 
   it('runs the tool calls until the answer with max_turns', async () => {

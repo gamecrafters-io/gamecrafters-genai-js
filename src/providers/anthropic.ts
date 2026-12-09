@@ -13,6 +13,10 @@
  *   URLs.
  * - Every `tool_use` block of a response becomes a tool call, and `thinking`
  *   blocks become the message's `reasoning_content`.
+ * - A `json_schema` `response_format` becomes the format of `output_config`,
+ *   with its schema in the subset of JSON Schema that Anthropic takes, as the
+ *   SDK's `transformJSONSchema` converts it. Anthropic has no JSON output
+ *   without a schema, so a `json_object` format throws.
  *
  * ```ts
  * const client = new Client({anthropic: {apiKey: anthropicApiKey}});
@@ -30,7 +34,8 @@
  */
 
 import {Anthropic, AnthropicError, type ClientOptions} from '@anthropic-ai/sdk';
-import {clientCreationError, requestError} from '../errors.js';
+import {transformJSONSchema} from '@anthropic-ai/sdk/lib/transform-json-schema';
+import {clientCreationError, errorMessage, requestError} from '../errors.js';
 import type {
   ChatCompletion,
   ChatCompletionChunk,
@@ -43,11 +48,13 @@ import type {
   Message,
   ProviderRequestParams,
   RequestOptions,
+  ResponseFormat,
   Role,
   ToolChoice,
 } from '../framework/chat.js';
 import {
   contentText,
+  isRecord,
   parseArguments,
   parseDataUrl,
   withoutUnsetValues,
@@ -187,9 +194,11 @@ export class AnthropicMessageConverter {
    *
    * `max_completion_tokens` becomes `max_tokens`, which defaults to 4096;
    * `stop` becomes `stop_sequences`; function tools, `tool_choice`, and
-   * `parallel_tool_calls` take the Anthropic format. Parameters that are null
-   * are left out, and the others pass through. Throws a `TypeError` if
-   * `tool_choice` has an unsupported value.
+   * `parallel_tool_calls` take the Anthropic format; and a `json_schema`
+   * `response_format` becomes the format of `output_config`, unless
+   * `output_config` has one. Parameters that are null are left out, and the
+   * others pass through. Throws a `TypeError` if `tool_choice` or
+   * `response_format` has an unsupported value.
    *
    * @param params The request parameters in the OpenAI format.
    * @return New request parameters for `messages.create`.
@@ -202,6 +211,7 @@ export class AnthropicMessageConverter {
       tools,
       tool_choice: toolChoice,
       parallel_tool_calls: parallelToolCalls,
+      response_format: responseFormat,
       ...others
     } = params;
     const request: Record<string, unknown> = withoutUnsetValues(others);
@@ -219,6 +229,17 @@ export class AnthropicMessageConverter {
         choice.disable_parallel_tool_use = true;
       }
       request.tool_choice = choice;
+    }
+    const format =
+      responseFormat == null ? undefined : outputFormat(responseFormat);
+    if (format !== undefined) {
+      const outputConfig = isRecord(request.output_config)
+        ? request.output_config
+        : {};
+      request.output_config = {
+        ...outputConfig,
+        format: outputConfig.format ?? format,
+      };
     }
     return request;
   }
@@ -520,6 +541,41 @@ function anthropicToolChoice(toolChoice: ToolChoice): {
     return {type: 'tool', name: toolChoice.function.name};
   }
   return {...(toolChoice as {type: unknown})};
+}
+
+/**
+ * Returns an OpenAI `response_format` as an Anthropic output format, or
+ * undefined for a `text` one, which is the default. Throws a `TypeError` for
+ * a format that is neither `text` nor `json_schema` with a schema that
+ * Anthropic can take.
+ */
+function outputFormat(
+  responseFormat: ResponseFormat,
+): {type: 'json_schema'; schema: Record<string, unknown>} | undefined {
+  if (responseFormat.type === 'text') {
+    return undefined;
+  }
+  if (responseFormat.type !== 'json_schema') {
+    throw new TypeError(
+      `Unsupported response_format type ${JSON.stringify(responseFormat.type)} ` +
+        'for Anthropic; expected "text" or "json_schema".',
+    );
+  }
+  const schema = responseFormat.json_schema?.schema;
+  if (schema == null) {
+    throw new TypeError(
+      'A json_schema response_format needs a schema for Anthropic.',
+    );
+  }
+  try {
+    return {type: 'json_schema', schema: transformJSONSchema(schema)};
+  } catch (error) {
+    throw new TypeError(
+      'Cannot convert the response_format schema for Anthropic: ' +
+        errorMessage(error),
+      {cause: error},
+    );
+  }
 }
 
 /** Returns an Anthropic stop reason as an OpenAI finish reason. */

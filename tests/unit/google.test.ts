@@ -11,6 +11,7 @@ import type {
   ChatCompletionTool,
   ContentPart,
   Message,
+  ResponseFormat,
   ToolChoice,
 } from '../../src/framework/chat.js';
 import {
@@ -492,6 +493,70 @@ describe('GoogleMessageConverter', () => {
       new TypeError(
         'Unsupported tool_choice "sometimes"; expected "auto", "required", ' +
           '"none", or a function.',
+      ),
+    );
+  });
+
+  it('makes a json_schema response format the response schema', () => {
+    const schema = {
+      $defs: {Step: {type: 'object', properties: {}}},
+      type: 'object',
+      properties: {steps: {type: 'array', items: {$ref: '#/$defs/Step'}}},
+      required: ['steps'],
+      additionalProperties: false,
+    };
+
+    expect(
+      converter.convertParameters({
+        response_format: {
+          type: 'json_schema',
+          json_schema: {name: 'plan', schema},
+        },
+      }),
+    ).toStrictEqual({
+      responseMimeType: 'application/json',
+      responseJsonSchema: schema,
+    });
+  });
+
+  it.each([
+    [{type: 'text'}, {}],
+    [{type: 'json_object'}, {responseMimeType: 'application/json'}],
+    [
+      {type: 'json_schema', json_schema: {name: 'a'}},
+      {responseMimeType: 'application/json'},
+    ],
+  ] as const)('maps the response format %j', (responseFormat, config) => {
+    expect(
+      converter.convertParameters({response_format: responseFormat}),
+    ).toStrictEqual(config);
+  });
+
+  it('keeps the response fields that the parameters give', () => {
+    expect(
+      converter.convertParameters({
+        response_format: {
+          type: 'json_schema',
+          json_schema: {name: 'a', schema: {type: 'integer'}},
+        },
+        response_mime_type: 'text/x.enum',
+        response_json_schema: {type: 'string', enum: ['a', 'b']},
+      }),
+    ).toStrictEqual({
+      responseMimeType: 'text/x.enum',
+      responseJsonSchema: {type: 'string', enum: ['a', 'b']},
+    });
+  });
+
+  it('rejects an unknown response format', () => {
+    expect(() =>
+      converter.convertParameters({
+        response_format: {type: 'yaml'} as unknown as ResponseFormat,
+      }),
+    ).toThrow(
+      new TypeError(
+        'Unsupported response_format type "yaml" for Google; expected ' +
+          '"text", "json_object", or "json_schema".',
       ),
     );
   });

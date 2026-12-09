@@ -284,6 +284,38 @@ export interface ChatCompletionTool {
 export type ToolChoice =
   'none' | 'auto' | 'required' | {type: 'function'; function: {name: string}};
 
+/** A response format for an answer in text, which is the default. */
+export interface ResponseFormatText {
+  type: 'text';
+}
+
+/** A response format for an answer that is a JSON object. */
+export interface ResponseFormatJsonObject {
+  type: 'json_object';
+}
+
+/** A response format for an answer in JSON that matches a JSON Schema. */
+export interface ResponseFormatJsonSchema {
+  type: 'json_schema';
+  json_schema: {
+    /**
+     * The name of the format, of letters, digits, underscores, and dashes, at
+     * most 64 characters.
+     */
+    name: string;
+    /** Tells the model what the answer is for. */
+    description?: string;
+    /** The JSON Schema of the answer. */
+    schema?: Record<string, unknown>;
+    /** Whether OpenAI models must follow the schema exactly. */
+    strict?: boolean | null;
+  };
+}
+
+/** The format of a model's answer, such as JSON that matches a schema. */
+export type ResponseFormat =
+  ResponseFormatText | ResponseFormatJsonObject | ResponseFormatJsonSchema;
+
 /**
  * The parameters of a request that a provider receives along with the model
  * and the messages.
@@ -301,6 +333,11 @@ export interface ProviderRequestParams {
   tools?: readonly ChatCompletionTool[] | null;
   /** Which tools the model may call. */
   tool_choice?: ToolChoice | null;
+  /**
+   * The format of the answer, such as JSON that matches a schema. The
+   * message's content is then the answer as JSON text.
+   */
+  response_format?: ResponseFormat | null;
   /** Other parameters, which the provider passes to its API as they are. */
   [parameter: string]: unknown;
 }
